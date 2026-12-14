@@ -1,0 +1,57 @@
+.vhf {
+  /* Landing: anchored to the simulated desktop, not the browser viewport. */
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  pointer-events: none;
+  line-height: 1;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+.vhf-svg {
+  display: block;
+}
+
+.vhf-text {
+  position: absolute;
+  right: 18px;
+  /* Centre on the pill's midline (see reference: number right, vertically
+     centred, inside the fill at high levels). Centred with margin. The
+     number is two clipped copies (light above the liquid surface, dark
+     below), so no blend mode is involved. */
+  top: 50%;
+  margin-top: -0.5em;
+  line-height: 1;
+  font-weight: 700;
+  font-size: 12px;
+  color: #f5f5f7;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.vhf-text-above {
+  display: block;
+  color: #f5f5f7;
+}
+
+.vhf-text-below {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: #0b0b0b;
+}
+
+.vhf-muted {
+  color: #e5625a;
+}
+
+/* Reduced motion drops the springs and the wave; keep the comprehension
+   fade for the number (the inline opacity snaps in one render). */
+@media (prefers-reduced-motion: reduce) {
+  .vhf-text {
+    transition: opacity 160ms var(--ease-out-quint);
+  }
+}

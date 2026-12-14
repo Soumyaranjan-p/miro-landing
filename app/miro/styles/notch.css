@@ -1,0 +1,3528 @@
+/*
+ * Miro notch — visual + motion system.
+ * Section references point at .agents/skills/apple-design/SKILL.md.
+ *
+ * Shape is driven by one spring value, --t (0 collapsed → 1 expanded), written
+ * in src/motion. Everything below derives from it, so width, height, radius,
+ * content opacity and sheen stay in lockstep and stay interruptible.
+ */
+
+.notch-root {
+  --t: 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+
+/* ─────────────────────────────────────────────────────── island shell */
+
+.notch-root {
+  --t: 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-island);
+  color: var(--i-text);
+  /* The island is its own color world: pure black shell, white text, the
+     green accent. Scoped here, every page mounted inside inherits the
+     island palette from the existing --paper/--ink/--accent tokens — the
+     element's own declarations always beat inherited theme values, so the
+     light theme cannot leak in. */
+  --ink: 0 0 0;
+  --paper: 255 255 255;
+  --accent: 48 209 88;
+  --shade: 0 0 0;
+  --danger: 255 143 133;
+}
+
+/* ── stageshow kit inside the island ──
+   The kit's controls (Button, the Field skin) read their look from --ss-*
+   tokens that live on the kit's demo Stage. Inside the notch there is no
+   Stage, so the island supplies the same tokens in its own palette: the
+   surface is the island's #1c1c1e, the accent is the island green, and the
+   control height drops to the notch's 24px rhythm. */
+.notch-root {
+  --ss-surface: var(--i-surface);
+  --ss-ink-2: rgb(255 255 255 / 0.06);
+  --ss-ink-3: rgb(255 255 255 / 0.1);
+  --ss-ink-4: rgb(255 255 255 / 0.1);
+  --ss-line: rgb(255 255 255 / 0.08);
+  --ss-text: var(--i-dim);
+  --ss-text-strong: var(--i-text);
+  --ss-text-faint: var(--i-dim);
+  --ss-accent: var(--i-accent);
+  --ss-accent-soft: rgb(48 209 88 / 0.16);
+  --ss-success: var(--i-accent);
+  --ss-danger: #ff8f85;
+  --ss-danger-soft: rgb(255 143 133 / 0.16);
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 8px;
+  --ss-radius-pill: 999px;
+  --ss-control: 24px;
+  --ss-font: var(--font-island);
+}
+
+/* The kit's hover/press looks are driven by the demo cursor (data-hover,
+   data-pressed); under a real pointer the same two looks come from :hover
+   and :active, so a kit button behaves like the rest of the island. */
+@media (hover: hover) {
+  .notch-root .ss-button:hover {
+    background: color-mix(in srgb, var(--ss-surface), #fff 7%);
+  }
+
+  .notch-root .ss-button[data-variant="primary"]:hover {
+    background: color-mix(in srgb, var(--ss-accent), #000 10%);
+  }
+
+  .notch-root .ss-button[data-variant="tertiary"]:hover,
+  .notch-root .ss-button[data-variant="ghost"]:hover {
+    background: var(--ss-ink-3);
+  }
+}
+
+.notch-root .ss-button:active {
+  transform: scale(0.97);
+}
+
+/* White on #30d158 is ~1.9:1 — the island's accent keys sit on black ink,
+   and the kit's one filled action reads the same way here. */
+.notch-root .ss-button[data-variant="primary"] {
+  color: rgb(var(--ink));
+  box-shadow: none;
+}
+
+/* The kit Field skin around a real input: the box paints the surface and the
+   inset ring; the input itself is invisible chrome, owning only the caret. */
+.miro-field-box {
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.miro-field-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.miro-field-input::placeholder {
+  color: var(--ss-text-faint);
+}
+
+/* The island box: two spring values own it — --r rises the notch out of the
+   sliver (4px → 38px), --e expands it to the full island (38px → 190px).
+   Width, height and the bottom radius derive from both, so every transition
+   is one continuous animation growing downward from the top edge, and
+   interruption is automatic. Pure black fill; flat top; only the bottom
+   corners round. */
+.notch-shell {
+  position: relative;
+  width: calc(160px + 260px * var(--e, 0));
+  height: calc(4px + 34px * var(--r, 0) + 152px * var(--e, 0));
+  border-radius: 0 0
+    calc(3px + 13px * var(--r, 0) + 27px * var(--e, 0))
+    calc(3px + 13px * var(--r, 0) + 27px * var(--e, 0));
+  background: var(--i-fill);
+  overflow: hidden;
+}
+
+/* ── collapsed layer: ring · time · visualizer, fades in with the rise ── */
+
+.island-collapsed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--i-pad-x);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--i-fade-fast) ease-out;
+}
+
+.notch-root[data-phase="collapsed"] .island-collapsed {
+  opacity: 1;
+}
+
+/* ── expanded layer: rows fade in staggered, scaling from the notch ── */
+
+.island-expanded {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--i-fade-fast) ease-out;
+}
+
+.notch-root[data-phase="expanded"] .island-expanded {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.island-row {
+  transform: scale(0.9);
+  transform-origin: 50% 0;
+  opacity: 0;
+  transition:
+    transform var(--i-fade-fast) ease-out,
+    opacity var(--i-fade-fast) ease-out;
+}
+
+.notch-root[data-phase="expanded"] .island-row {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform var(--i-row-duration) var(--ease-out-quint),
+    opacity var(--i-row-duration) ease-out;
+  /* Small stagger, one beat per row. */
+  transition-delay: calc(var(--row) * var(--i-stagger));
+}
+
+/* ── header row: ring + date + time left, visualizer right ── */
+
+.island-header {
+  flex: none;
+  height: var(--i-height-collapsed);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--i-pad-x);
+}
+
+.island-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.island-date {
+  color: var(--i-dim);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  white-space: nowrap;
+}
+
+.island-time {
+  color: var(--i-text);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.island-clock-collapsed {
+  color: var(--i-text);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.island-collapsed-center {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  transition: opacity 140ms var(--ease-out-quint);
+}
+
+/* A running or paused session stays glanceable while collapsed: one dot and
+   the remaining mm:ss beside the clock. Paused rests the dot to gray. */
+.island-focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px 1px 5px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.09);
+  color: var(--i-text);
+}
+
+.island-focus-chip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--i-accent);
+}
+
+.island-focus-chip:not([data-running]) i {
+  background: var(--i-track);
+}
+
+/* ── battery ring: white arc at rest; green arc and bolt while charging ── */
+
+.island-ring {
+  position: relative;
+  width: var(--i-ring-size);
+  height: var(--i-ring-size);
+  flex: none;
+}
+
+.island-ring svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.island-ring-track {
+  fill: none;
+  stroke: var(--i-track);
+  stroke-width: var(--i-ring-stroke);
+}
+
+.island-ring-fill {
+  fill: none;
+  stroke: var(--i-text);
+  stroke-width: var(--i-ring-stroke);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms ease-out, stroke 200ms ease-out;
+}
+
+.island-ring[data-charging="true"] .island-ring-fill {
+  stroke: var(--i-accent);
+}
+
+.island-bolt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--i-text);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.island-bolt[data-charging="true"] {
+  opacity: 1;
+}
+
+.island-bolt svg {
+  width: 9px;
+  height: 9px;
+}
+
+/* ── audio visualizer: gentle random heights only while playing ── */
+
+.island-visualizer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--i-viz-height);
+  flex: none;
+}
+
+.island-visualizer i {
+  width: 2px;
+  height: var(--h, 8px);
+  border-radius: 1px;
+  background: var(--i-text);
+  transform-origin: center;
+}
+
+.island-visualizer[data-playing="true"] i {
+  /* Fixed box + scale keeps the same 4px–14px travel on the compositor. */
+  height: var(--i-viz-height);
+  animation: island-viz var(--d, 900ms) ease-in-out infinite alternate;
+}
+
+@keyframes island-viz {
+  from {
+    transform: scaleY(0.2857); /* 4 / 14 */
+  }
+  to {
+    transform: scaleY(1); /* 14 / 14 */
+  }
+}
+
+/* ── page strip: swipe/wheel pages; entrance lives on the clip ── */
+
+.island-strip-clip {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.island-strip {
+  flex: none;
+  height: 100%;
+  display: flex;
+  width: calc(var(--i-pages) * 100%);
+  transform: translateX(calc(var(--page, 0) * (-100% / var(--i-pages))));
+  transition: transform var(--i-page-duration) var(--ease-out-quint);
+  /* §2 — claim horizontal gestures for the strip, leave vertical scrolling
+     inside scrollable pages alone. */
+  touch-action: pan-y;
+}
+
+.island-strip[data-dragging="true"] {
+  transition: none;
+}
+
+.island-page {
+  width: calc(100% / var(--i-pages));
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 4px var(--i-pad-x) 0;
+  min-width: 0;
+}
+
+.island-page[data-empty="true"] {
+  align-items: center;
+  justify-content: center;
+}
+
+.island-page-placeholder {
+  color: var(--i-track);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
+/* ── media page ── */
+
+.island-media-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.island-media-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The lyric window: the player's body stays put; the three-slot karaoke
+   column takes whatever height is left above the progress row. */
+.island-lyrics {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.island-media-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The artwork is a real object or it is a faceplate — never a tinted guess.
+   With SMTC art the cover fills the tile; without it the tile is a flat
+   graphite plate with a hairline edge and a printed level mark, so no hue
+   enters the page from a hash of the track name. */
+.island-artwork {
+  position: relative;
+  width: var(--i-art-size);
+  height: var(--i-art-size);
+  flex: none;
+  border-radius: var(--i-art-radius);
+  background: var(--i-surface);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  display: grid;
+  place-items: center;
+  color: var(--i-dim);
+  overflow: hidden;
+}
+
+/* A printed scale, not a second equalizer: these marks never move. */
+.island-art-face {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  opacity: 0.55;
+}
+
+.island-art-face i {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--i-dim);
+}
+
+.island-art-face i:nth-child(1) {
+  height: 6px;
+}
+
+.island-art-face i:nth-child(2) {
+  height: 12px;
+}
+
+.island-art-face i:nth-child(3) {
+  height: 9px;
+}
+
+.island-artwork img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.island-artwork svg {
+  width: 22px;
+  height: 22px;
+  position: relative;
+}
+
+.island-media-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* Title and artist are the Title and Body steps from tokens.css — the page
+   never sets its own font values. */
+.island-track-title {
+  display: block;
+  min-width: 0;
+  color: var(--i-text);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-title-leading);
+  letter-spacing: var(--type-title-tracking);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.island-track-title[data-idle="true"] {
+  color: var(--i-dim);
+  font-weight: var(--type-body-weight);
+}
+
+/* Base mode: the track dissolves so the clip holds the raw text and the
+   native ellipsis always works, even before the marquee engages. */
+.island-title-track {
+  display: contents;
+}
+
+.island-title-copy {
+  flex: none;
+}
+
+.island-track-title[data-marquee="true"] .island-title-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  animation: island-title-marquee var(--marquee-duration, 20s) linear infinite;
+}
+
+.island-track-title[data-marquee="true"] {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 10px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 10px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+}
+
+.island-track-title[data-marquee="true"]:hover .island-title-track {
+  animation-play-state: paused;
+}
+
+/* Transform only, linear, continuous: never an oscillation. */
+@keyframes island-title-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--marquee-shift, 0px) * -1));
+  }
+}
+
+.island-track-artist {
+  color: var(--i-dim);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  letter-spacing: var(--type-body-tracking);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.island-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding-bottom: var(--i-row-gap);
+}
+
+.island-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--i-surface);
+  color: var(--i-text);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.island-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--i-accent);
+}
+
+/* ── progress row ── */
+
+.island-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding-bottom: var(--i-row-gap);
+}
+
+.island-progress-time {
+  color: var(--i-text);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  min-width: 40px;
+}
+
+.island-progress-time[data-remaining="true"] {
+  text-align: right;
+}
+
+.island-progress-track {
+  position: relative;
+  flex: 1;
+  height: 14px; /* hit area; the visual rail is 4px inside it */
+  display: flex;
+  align-items: center;
+  cursor: default;
+  touch-action: none;
+}
+
+.island-progress-rail {
+  position: relative;
+  width: 100%;
+  height: var(--i-progress-height);
+  border-radius: calc(var(--i-progress-height) / 2);
+  background: var(--i-track);
+  overflow: hidden;
+}
+
+.island-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--i-text);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+}
+
+/* ── controls row ── */
+
+.island-controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--i-row-gap);
+}
+
+.island-control-side {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: rgb(255 255 255 / 0.55);
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 6px;
+  transition: color 140ms ease-out, transform 100ms ease-out;
+}
+
+@media (hover: hover) {
+  .island-control-side:hover {
+    color: rgb(255 255 255 / 0.85);
+  }
+}
+
+.island-control-side:active {
+  transform: scale(0.92);
+}
+
+/* The lyrics toggle reads as a pressed key while the lyric strip shows. */
+.island-control-side[aria-pressed="true"] {
+  color: var(--i-text);
+  background: rgb(255 255 255 / 0.14);
+}
+
+.island-control-side svg {
+  width: 15px;
+  height: 15px;
+}
+
+.island-controls-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.island-transport {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--i-text);
+  transition: transform 100ms ease-out, color 140ms ease-out;
+}
+
+@media (hover: hover) {
+  .island-transport:hover {
+    color: rgb(255 255 255 / 0.85);
+  }
+}
+
+.island-transport:active {
+  transform: scale(0.9);
+}
+
+.island-transport svg {
+  width: var(--i-transport-size);
+  height: var(--i-transport-size);
+}
+
+/* The play key is the one filled control in the panel: a white plate with a
+   dark glyph. Previous and next stay quiet line icons at the same 22px, so
+   the eye lands on the action before it reads the transport. */
+.island-transport[data-primary="true"] {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--i-text);
+  color: var(--i-fill);
+}
+
+.island-transport[data-primary="true"] svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .island-transport[data-primary="true"]:hover {
+    color: var(--i-fill);
+    background: rgb(255 255 255 / 0.88);
+  }
+}
+
+.island-transport[data-primary="true"]:active {
+  transform: scale(0.96);
+}
+
+.island-glyph {
+  grid-area: 1 / 1;
+  transition: opacity 140ms ease-out, transform 140ms ease-out;
+}
+
+.island-glyph-play {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.island-glyph-pause {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.island-transport[data-playing="true"] .island-glyph-play {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.island-transport[data-playing="true"] .island-glyph-pause {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ── volume popover: the speaker opens a rail in the progress bar's
+   language; the wheel steps it, the icon itself reads the level ── */
+
+.vol-wrap {
+  position: relative;
+  display: flex;
+}
+
+.vol-pop {
+  position: absolute;
+  right: -2px;
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgb(28 28 30 / 0.94);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 8px 20px rgb(0 0 0 / 0.45);
+  transform-origin: 100% 100%;
+  animation: vol-in 160ms var(--ease-out-quint);
+  z-index: 5;
+}
+
+@keyframes vol-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.94);
+  }
+}
+
+.vol-rail {
+  display: flex;
+  align-items: center;
+  width: 100px;
+  height: 16px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.vol-track {
+  position: relative;
+  width: 100%;
+  height: var(--i-progress-height);
+  border-radius: calc(var(--i-progress-height) / 2);
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+
+.vol-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--i-text);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+  transition: transform 90ms linear;
+}
+
+.vol-value {
+  min-width: 27px;
+  text-align: right;
+  color: var(--i-dim);
+  font-size: 10px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+}
+
+.island-control-side[data-active="true"] {
+  color: var(--i-text);
+}
+
+.vol-rail:focus-visible,
+.island-control-side:focus-visible {
+  outline: 2px solid var(--i-accent);
+  outline-offset: 2px;
+}
+
+/* ── volume HUD: the level answers itself in segments, then steps aside.
+   The card stays mounted and only fades in on a change, so a drag repaints
+   the same segments instead of mounting a card per step. Segments and the
+   caret animate from their live value; every change restarts the hold. ── */
+
+.volume-hud {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.volume-hud-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 10px;
+  /* The same plate as the transient cards: one material for every floating
+     card, opaque so the header's date and clock never show through it. */
+  background: rgb(var(--ink));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--paper) / 0.11),
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 6px 16px rgb(0 0 0 / 0.42);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transition:
+    transform 260ms var(--ease-cocoa),
+    opacity 160ms var(--ease-out-quint);
+}
+
+.volume-hud[data-visible="true"] .volume-hud-card {
+  opacity: 1;
+  transform: none;
+}
+
+.volume-hud-icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--i-text);
+}
+
+.volume-hud-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.volume-hud[data-muted="true"] .volume-hud-icon {
+  color: var(--i-dim);
+}
+
+.volume-hud-meter {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.volume-hud-seg {
+  display: block;
+  width: 3px;
+  height: calc(var(--h) * 1px);
+  border-radius: 1.5px;
+  background: rgb(255 255 255 / 0.16);
+  transform: scaleY(0.45);
+  transform-origin: 50% 100%;
+  transition:
+    background-color 140ms var(--ease-out-quint),
+    transform 180ms var(--ease-cocoa);
+}
+
+.volume-hud-seg[data-on="true"] {
+  background: var(--i-text);
+  transform: scaleY(1);
+}
+
+.volume-hud[data-muted="true"] .volume-hud-seg {
+  background: rgb(255 255 255 / 0.12);
+  transform: scaleY(0.45);
+}
+
+.volume-hud-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The number is the card's one focal point: it is the answer to "what did the
+   level become", so it takes the Title step while the meter stays a scale. */
+.volume-hud-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 46px;
+  color: var(--i-text);
+}
+
+/* A new level settles by a pixel instead of swapping in place, so a media key
+   and a drag both show the number landing. */
+.volume-hud-tick {
+  display: inline-block;
+  animation: volume-hud-tick 200ms var(--ease-out-quint);
+}
+
+@keyframes volume-hud-tick {
+  from {
+    opacity: 0.55;
+    transform: translateY(1px);
+  }
+}
+
+/* The caret tells the direction without a second row of copy: it rises in
+   from below on an increase, from above on a decrease, then rests. */
+.volume-hud-delta {
+  display: grid;
+  place-items: center;
+  width: 10px;
+  color: rgb(var(--accent));
+  animation: volume-hud-delta-up 320ms var(--ease-out-quint);
+}
+
+.volume-hud-delta[data-direction="down"] {
+  color: var(--i-dim);
+  animation-name: volume-hud-delta-down;
+}
+
+.volume-hud-delta svg {
+  width: 10px;
+  height: 10px;
+}
+
+@keyframes volume-hud-delta-up {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes volume-hud-delta-down {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+.volume-hud[data-phase="collapsed"] .volume-hud-meter,
+.volume-hud[data-phase="collapsed"] .volume-hud-delta {
+  display: none;
+}
+
+/* Collapsed, the pill is the card's own surface: centre the card in the
+   38px window and let the clock step aside, so two readings never stack. */
+.volume-hud[data-phase="collapsed"] {
+  top: calc(50% - 13px);
+}
+
+.notch-root[data-phase="collapsed"]
+  .notch-shell:has(.volume-hud[data-visible="true"])
+  .island-collapsed-center {
+  opacity: 0;
+}
+
+/* ── page indicator: the pages' own icons, active in a white pill ── */
+
+.island-tabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  padding-bottom: 6px;
+}
+
+.island-tab {
+  width: 26px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--i-track);
+  transition:
+    color 160ms var(--ease-out-quint),
+    background-color 160ms var(--ease-out-quint),
+    transform 100ms var(--ease-out-quint);
+}
+
+.island-tab svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (hover: hover) {
+  .island-tab:hover {
+    color: var(--i-dim);
+  }
+}
+
+.island-tab:active {
+  transform: scale(0.92);
+}
+
+.island-tab[data-active="true"] {
+  background: var(--i-text);
+  color: var(--i-fill);
+}
+
+.notch-root button:focus-visible,
+.island-progress-track:focus-visible {
+  outline: 2px solid var(--i-accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------- pages */
+
+.page {
+  height: 100%;
+  min-height: 0;
+}
+
+/* ------------------------------------------------------------- lyrics */
+
+/* The karaoke window: three slots in the player's body — previous (dim),
+   current (bright), next (dim) — on the page's own gutter, so the lyrics
+   share a left edge with the date and clock above them. The container adds
+   no padding of its own: the page already provides the inset. */
+.lyrics-container {
+  /* Three rows exactly: the box is the slot, not the parent's height, so a
+     wrapped active line can never leave a sliver of the next line showing. */
+  --lyric-line: 19px;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: calc(var(--lyric-line) * 3);
+  overflow: hidden;
+}
+
+/* Individual lyric line. A weight change is not something to transition on a
+   static family — it snaps — so only the colour eases. */
+.lyric-line {
+  flex: none;
+  height: var(--lyric-line);
+  line-height: var(--lyric-line);
+  font-size: var(--type-body-size);
+  letter-spacing: var(--type-body-tracking);
+  font-weight: var(--type-body-weight);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 200ms ease;
+}
+
+/* Top line – "Previous", always dimmed. */
+.lyric-line--dim {
+  color: var(--text-tertiary);
+  font-weight: var(--type-body-weight);
+}
+
+/* Middle line – "Active": the one bright line, and the one line allowed to
+   wrap. When it needs a second row it takes the whole 40px, which pushes the
+   dim next slot past the box rather than cutting the line you are reading. */
+.lyric-line--active {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  height: auto;
+  min-height: var(--lyric-line);
+  max-height: calc(var(--lyric-line) * 2);
+  white-space: normal;
+  color: var(--text-primary);
+  font-weight: var(--type-title-weight);
+}
+
+/* -------------------------------------------------------------- focus */
+
+/* Deep work in a 420×190 window, and this page carries one thing: the timer.
+   The shell's header stands down and the tab rail floats over the bottom
+   inset, so nothing else is on the surface — one readout, one control row.
+
+   No ring, no dial, no progress bar: the countdown is the object, and it is
+   the one number allowed above the type scale (40/300, tabular, tight). Every
+   other word is the Label step, and the palette is the island's own three —
+   off-white, gray, one raised slot. Hover and press are opacity steps only:
+   no accent, no gradient, no shadow. */
+.focus-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  /* The bottom holds the floating tab rail's 22px plus 8px of clearance, so
+     the control row never sits on the nav or in the shell's rounded corner. */
+  padding: 0 0 30px;
+  overflow: hidden;
+  color: var(--i-text);
+}
+
+/* ── the readout: the number, and the state under it ── */
+
+/* flex:1 takes every pixel the control row does not, so the countdown is
+   optically centred in the shell instead of in a fixed band. */
+.focus-readout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.focus-countdown {
+  color: var(--i-text);
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* State and today's count share one line: the page has no room for a second
+   meta row, and both are the same kind of quiet word. */
+.focus-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  line-height: var(--type-label-leading);
+  white-space: nowrap;
+}
+
+.focus-sep {
+  color: var(--i-track);
+}
+
+/* ── one control row, 28px: the lengths, then the session keys ── */
+
+/* One height, one radius: the picker and the buttons are the same instrument,
+   and the cluster stays centred under the number instead of stretching to the
+   shell's edges. */
+.focus-controls {
+  flex: none;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.focus-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* End, not ↺: one glyph that stops a session and resets a length is two verbs
+   on one key. It appears only while there is something to end. */
+.focus-end {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--i-surface);
+  color: var(--i-text);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  transition: opacity 140ms var(--ease-out-quint);
+}
+
+@media (hover: hover) {
+  .focus-end:hover {
+    opacity: 0.72;
+  }
+}
+
+.focus-end:active {
+  opacity: 0.5;
+}
+
+/* Segmented lengths: one 28px track whose thumb is positioned by two springs
+   (§3/§4, driven in FocusPage) rather than by a background swap, so a pick
+   mid-slide continues from where the thumb visibly is. The custom "min" field
+   is the fourth slot *inside* the track, so the control has nothing to its
+   right and always fits the row. */
+.focus-segments {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  height: 28px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--i-surface);
+}
+
+/* A length picked mid-session would only apply to the next one, so the track
+   stands down while the clock runs instead of quietly doing nothing. */
+.focus-segments[data-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.focus-segment-thumb {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: var(--seg-w, 0);
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.12);
+  transform: translateX(var(--seg-x, 0));
+  pointer-events: none;
+}
+
+.focus-segment {
+  position: relative;
+  z-index: 1;
+  min-width: 32px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 160ms var(--ease-out-quint),
+    opacity 120ms var(--ease-out-quint);
+}
+
+.focus-segment[data-active="true"] {
+  color: var(--i-text);
+}
+
+.focus-segment:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .focus-segment:hover:not(:disabled) {
+    opacity: 0.72;
+  }
+}
+
+.focus-segment:active:not(:disabled) {
+  opacity: 0.5;
+}
+
+/* Fourth slot: the same 22px well as its neighbours, holding a real input. */
+.focus-custom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 46px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--i-dim);
+  transition:
+    color 160ms var(--ease-out-quint),
+    background-color 160ms var(--ease-out-quint);
+}
+
+.focus-custom[data-active="true"],
+.focus-custom:focus-within {
+  color: var(--i-text);
+}
+
+.focus-custom:focus-within {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.focus-custom .ss-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* The kit's field skin paints a surface and an inset ring; inside the track
+   neither exists — the slot is flat and the thumb behind it does the work. */
+.focus-custom .ss-field__box,
+.focus-custom .ss-field[data-focused] .ss-field__box {
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  color: inherit;
+  transition: none;
+}
+
+.focus-custom .miro-field-input {
+  padding: 0;
+  text-align: center;
+  color: var(--i-text);
+}
+
+.focus-custom .miro-field-input::placeholder {
+  color: var(--i-dim);
+  opacity: 1;
+}
+
+/* ── the one filled action ── */
+
+.notch-root .focus-page .focus-start {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--i-text);
+  color: #000;
+  box-shadow: none;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  transition: opacity 140ms var(--ease-out-quint);
+}
+
+@media (hover: hover) {
+  .notch-root .focus-page .focus-start:hover {
+    background: var(--i-text);
+    opacity: 0.86;
+  }
+}
+
+.notch-root .focus-page .focus-start:active {
+  transform: none;
+  background: var(--i-text);
+  opacity: 0.7;
+}
+
+/* Keyboard focus stays off-white — the accent has no place on this page. */
+.notch-root .focus-page button:focus-visible,
+.notch-root .focus-page input:focus-visible {
+  outline: 2px solid var(--i-text);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.notch-root .focus-page .focus-start:focus-visible,
+.notch-root .focus-page .focus-end:focus-visible {
+  border-radius: 8px;
+}
+
+/* The input wears its own ring rather than the kit's accent one. */
+.notch-root .focus-page .focus-custom:has(.miro-field-input:focus-visible) {
+  outline: 2px solid var(--i-text);
+  outline-offset: 2px;
+}
+
+/* ── the shell's chrome stands down for this page ──
+
+   The header gives the page its full height, and the tab rail floats over the
+   bottom so navigation is never lost. The page's 30px bottom padding is what
+   keeps the control row clear of that rail (and of the shell's rounded safe
+   corner) instead of running through it. */
+.notch-root .island-expanded[data-page="focus"] .island-header {
+  display: none;
+}
+
+/* The page's own padding is the whole rhythm here: the shell's 4px/16px would
+   eat into the 12px side inset the control row wants. */
+.notch-root .island-expanded[data-page="focus"] .island-page {
+  padding: 0;
+}
+
+.notch-root .island-expanded[data-page="focus"] .island-tabs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* The rail floats over this page, so its keys take the page's off-white focus
+   ring too — the accent has no place here at all. */
+.notch-root .island-expanded[data-page="focus"] .island-tab:focus-visible {
+  outline: 2px solid var(--i-text);
+  outline-offset: 2px;
+}
+
+/* Water. Two faces: until a goal is saved the page is the prompt, set as a
+   quiet card in the middle of the notch; after, WaterTab carries the glasses
+   grid, the day strip and the pour controls, and the pencil reopens the
+   card in place. */
+
+/* §12 — the prompt is one raised layer on the island, not a bare row: the
+   ring and card never share the page, so the goal reads as its own moment. */
+.water-prompt {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+.water-prompt-title {
+  color: var(--i-text);
+}
+
+.water-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.water-unit-l {
+  color: var(--i-dim);
+}
+
+.water-prompt-hint {
+  color: var(--text-tertiary);
+}
+
+/* Edit / undo / add: quiet 24px wells on the kit's control rhythm. */
+.water-icon-button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--i-dim);
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out,
+    transform 100ms ease-out;
+}
+
+.water-icon-button svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (hover: hover) {
+  .water-icon-button:hover {
+    background: rgb(255 255 255 / 0.12);
+    color: var(--i-text);
+  }
+}
+
+.water-icon-button:active {
+  transform: scale(0.92);
+}
+
+.water-icon-button:disabled {
+  opacity: 0.35;
+}
+
+/* -------------------------------------------------------------- shelf */
+
+/* Shelf: a drop tray, not a dropzone. The empty page is a glyph and a
+   sentence on the island's own black — no dashed rectangle, no permanent
+   border. A drag brings the page's one accent (a 1px ring and a green glyph),
+   and it leaves with the drag.
+
+   Filled, it is a single-column list of 24px rows: the icon, the name leading
+   and ellipsised, the size at the right, and a remove key that only appears on
+   the row under the pointer or focus instead of sitting on the filename. A
+   file that moved away keeps its row, dimmed, reading "Missing". */
+.shelf-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 0;
+}
+
+/* §12 — the prompt is the page itself, not a box drawn inside it. */
+.shelf-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 10px;
+  text-align: center;
+  transition:
+    background-color 160ms var(--ease-out-quint),
+    box-shadow 160ms var(--ease-out-quint);
+}
+
+.shelf-empty[data-active] {
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px var(--i-accent);
+}
+
+.shelf-empty-icon {
+  color: var(--i-dim);
+  transition: color 160ms var(--ease-out-quint);
+}
+
+.shelf-empty[data-active] .shelf-empty-icon {
+  color: var(--i-accent);
+}
+
+.shelf-empty-title {
+  color: var(--i-text);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  letter-spacing: var(--type-title-tracking);
+  line-height: var(--type-title-leading);
+}
+
+.shelf-empty-hint {
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  line-height: var(--type-label-leading);
+}
+
+/* ── the bar: how many, and the one destructive verb ── */
+
+.shelf-bar {
+  flex: none;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.shelf-count {
+  min-width: 0;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A drag is live state, so it is the one place the accent appears here. */
+.shelf-count[data-drop] {
+  color: var(--i-accent);
+}
+
+.shelf-clear {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  flex: none;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  transition: color 140ms var(--ease-out-quint);
+}
+
+@media (hover: hover) {
+  .shelf-clear:hover {
+    color: var(--i-text);
+  }
+}
+
+.shelf-clear:active {
+  color: var(--i-dim);
+}
+
+/* ── the list: one row height, so the eye runs down one column ── */
+
+.shelf-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.shelf-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.shelf-list::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.shelf-row {
+  display: flex;
+  align-items: center;
+  flex: none;
+  border-radius: 6px;
+  transition: background-color 120ms var(--ease-out-quint);
+}
+
+@media (hover: hover) {
+  .shelf-row:hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+}
+
+.shelf-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 2px 0 6px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.shelf-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--i-dim);
+  transition: color 120ms var(--ease-out-quint);
+}
+
+.shelf-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (hover: hover) {
+  .shelf-row:hover .shelf-icon {
+    color: var(--i-text);
+  }
+}
+
+.shelf-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--i-text);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  letter-spacing: var(--type-body-tracking);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-meta {
+  flex: none;
+  max-width: 40%;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-row[data-missing="true"] .shelf-name,
+.shelf-row[data-missing="true"] .shelf-icon {
+  color: var(--i-dim);
+}
+
+.shelf-row[data-missing="true"] .shelf-open {
+  cursor: default;
+}
+
+/* The × keeps a real 18px slot at the right end of every row, so revealing it
+   never shifts the name; it is always tabbable and always named. */
+.shelf-remove {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--i-dim);
+  opacity: 0;
+  transition:
+    opacity 120ms var(--ease-out-quint),
+    color 120ms var(--ease-out-quint);
+}
+
+.shelf-row:hover .shelf-remove,
+.shelf-row:focus-within .shelf-remove,
+.shelf-remove:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .shelf-remove:hover {
+    color: var(--i-text);
+  }
+}
+
+.shelf-remove:active {
+  opacity: 0.6;
+}
+
+/* --------------------------------------------------------------- todo */
+
+.todo-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --------------------------------------------------------------- todo */
+
+.todo-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 0;
+}
+
+/* Empty: a glyph and a sentence on the island's own black. */
+.todo-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.todo-empty-icon {
+  color: var(--i-dim);
+}
+
+.todo-empty-title {
+  color: var(--i-text);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  letter-spacing: var(--type-title-tracking);
+  line-height: var(--type-title-leading);
+}
+
+.todo-empty-hint {
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+}
+
+/* Add row: the input wears the kit's field skin; the + key matches the
+   island's 24px control rhythm. */
+.todo-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.todo-add-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-add-button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--i-text);
+  transition:
+    background-color 140ms ease-out,
+    transform 100ms ease-out;
+}
+
+.todo-add-button svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (hover: hover) {
+  .todo-add-button:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
+.todo-add-button:active {
+  transform: scale(0.92);
+}
+
+/* An empty submit is refused with a small side-to-side nudge, not a dialog. */
+@media (prefers-reduced-motion: no-preference) {
+  .miro-reject {
+    animation: miro-reject 320ms ease-in-out;
+  }
+}
+
+@keyframes miro-reject {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* The list scrolls if it outgrows the island; the add row stays put. */
+.todo-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.todo-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.todo-list::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.todo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 0 var(--space-1);
+}
+
+.todo-edit-field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Delete reads quiet until the row is looked at — the x is always in the
+   tab order and named, it just does not shout from every row. */
+.todo-delete {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-tertiary);
+  opacity: 0.35;
+  transition:
+    opacity 120ms ease-out,
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.todo-row:hover .todo-delete,
+.todo-row:focus-within .todo-delete,
+.todo-delete:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .todo-delete:hover {
+    background: rgb(var(--danger) / 0.18);
+    color: rgb(var(--danger));
+  }
+}
+
+.todo-delete:active {
+  transform: scale(0.9);
+}
+
+.todo-check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1.4px solid rgb(var(--paper) / 0.3);
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(var(--ink));
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 90ms ease-out;
+}
+
+.todo-check::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
+.todo-check:active {
+  transform: scale(0.88);
+}
+
+.todo-check[aria-checked="true"] {
+  border-color: rgb(var(--accent));
+  background: rgb(var(--accent));
+}
+
+.todo-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--i-text);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  letter-spacing: var(--type-body-tracking);
+  line-height: var(--type-body-leading);
+}
+
+.todo-row[data-done="true"] .todo-title {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: rgb(var(--paper) / 0.28);
+}
+
+.todo-due {
+  flex: none;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+}
+
+.todo-count {
+  padding-left: 4px;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+}
+
+/* -------------------------------------------------------------- usage */
+
+/* Fuel, not a progress bar: an agent's allowance is a tank that drains, so
+   the tab reads like a car's gauge — E to F, a needle — and asks the one
+   question worth a glance: which tank is emptiest. Sand is the usage hue
+   (--color-ai); amber appears only under 20% left.
+
+   The notch is fixed at 420×190, so nothing here scales with the page: two
+   columns, one dial filling its height, 22px rows, and the four type steps
+   doing the rest. */
+.usage-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  padding: 6px 16px 8px;
+  overflow: hidden;
+}
+
+/* One provider: the dial takes the page instead of leaving half of it black. */
+.usage-page[data-solo="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.usage-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding-right: 14px;
+  border-right: 1px solid var(--hairline);
+}
+
+.usage-page[data-solo="true"] .usage-lead {
+  padding-right: 0;
+  border-right: 0;
+}
+
+/* The dial takes every pixel the warning line and the reset do not. The gauge
+   fills its height and letterboxes inside the column — which is where a
+   semicircle belongs — instead of being crushed into the leftover. */
+.usage-dial {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The warning keeps its line whether or not it is lit, so a tank running dry
+   never reflows the page; the text only exists when it is true, so a screen
+   reader never hears it for a healthy tank. */
+.usage-lead-flag {
+  flex: none;
+  height: 11px;
+  margin: 0;
+  color: var(--color-ai-alert);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The number lives in the belly of the arc: one object, not a gauge with
+   three labels stacked under it. */
+.usage-read {
+  position: absolute;
+  right: 0;
+  bottom: 23%;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+}
+
+.usage-figure {
+  color: var(--text-primary);
+  font-size: var(--type-display-size);
+  font-weight: var(--type-display-weight);
+  line-height: 1;
+  letter-spacing: var(--type-display-tracking);
+}
+
+.usage-pct {
+  margin-left: 1px;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: 0;
+}
+
+.usage-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.usage-reset {
+  flex: none;
+  margin: 2px 0 0;
+  color: var(--text-tertiary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
+  white-space: nowrap;
+}
+
+.usage-reset[data-low] {
+  color: var(--color-ai-alert);
+}
+
+/* Ranked rows: one agent is a line, five fill the column. The order is the
+   urgency, so no row needs an axis or a second number. */
+.usage-list {
+  display: grid;
+  grid-auto-rows: 22px;
+  align-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.usage-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+}
+
+.usage-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: 1;
+}
+
+.usage-row-value {
+  flex: none;
+  color: var(--text-primary);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-title-weight);
+  line-height: 1;
+  letter-spacing: var(--type-title-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-row-value[data-low] {
+  color: var(--color-ai-alert);
+}
+
+.usage-row-pct {
+  margin-left: 1px;
+  font-size: 0.8em;
+  font-weight: var(--type-label-weight);
+}
+
+/* When it comes back, on every row — not only in a hover tooltip, and short
+   enough that the name keeps its width. */
+.usage-row-reset {
+  flex: none;
+  width: 26px;
+  color: var(--text-tertiary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: 1;
+  letter-spacing: var(--type-label-tracking);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---------- the dial ---------- */
+
+/* One ratio, one mark: the arc, with E and F at its ends. The ticks were a
+   smudge at this size, and a needle would strike through the number that
+   now sits inside the dial. */
+.fuel {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+.usage-dial .fuel {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+
+.fuel-track {
+  fill: none;
+  stroke: var(--color-ai-low);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.fuel-value {
+  fill: none;
+  stroke: var(--color-ai);
+  stroke-width: 6;
+  stroke-linecap: round;
+  /* The one place a CSS transition is right: an arc sweeping to a new level
+     is an interpolation, not a spring — nothing is being thrown or grabbed. */
+  transition:
+    stroke-dashoffset 800ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    stroke 240ms var(--ease-linear);
+}
+
+.fuel[data-low] .fuel-value {
+  stroke: var(--color-ai-alert);
+}
+
+.fuel-corner {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+}
+
+/* The row's arc: 20px wide, no needle, no E/F. */
+.fuel[data-size="micro"] {
+  flex: none;
+  width: 20px;
+  height: 12px;
+}
+
+/* ------------------------------------------------------------- widgets */
+
+/* The glance: your day, not the machine's. The header stands down so the two
+   zones get the full 190px, a hairline divides them, and nothing paints a card
+   of its own — one surface, as everywhere else in the notch. */
+
+/* Layouts keeps the header out: the eight thumbnails and the app shelf need
+   the island's whole 190px, and the tab rail already names the page. */
+.notch-root .island-expanded[data-page="shelf"] .island-header {
+  display: none;
+}
+
+.notch-root .island-expanded[data-page="shelf"] .island-page {
+  padding: 6px 12px 0;
+}
+
+.notch-root .island-expanded[data-page="widgets"] .island-header {
+  display: none;
+}
+
+.notch-root .island-expanded[data-page="widgets"] .island-page {
+  padding: 6px 12px 0;
+}
+
+.widgets-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.widget-zone {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding-right: 14px;
+}
+
+.widget-zone[data-zone="day"] {
+  padding-right: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--hairline);
+}
+
+/* ── left: the session line, then the two digests ── */
+
+.widget-time {
+  color: var(--i-text);
+  font-size: var(--type-display-size);
+  font-weight: var(--type-display-weight);
+  line-height: var(--type-display-leading);
+  letter-spacing: var(--type-display-tracking);
+}
+
+.widget-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.widget-state-label {
+  color: var(--text-tertiary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Round dots: how far into the sitting, without a second number. */
+.widget-rounds {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.widget-round {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--paper) / 0.16);
+}
+
+.widget-round[data-on="true"] {
+  background: var(--i-text);
+}
+
+/* The digests sit on the floor of the zone, under a hairline, so the two
+   facts that need you are as far from the clock as the zone allows. */
+.widget-digest {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+
+.widget-digest-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.widget-digest-label {
+  color: var(--text-tertiary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  white-space: nowrap;
+}
+
+.widget-digest-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-leading);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── right: the month, always six rows, today the only filled cell ── */
+
+.widget-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+}
+
+.widget-month-name {
+  color: var(--text-primary);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-body-leading);
+  letter-spacing: var(--type-title-tracking);
+  white-space: nowrap;
+}
+
+.widget-date {
+  color: var(--text-tertiary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.widget-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto repeat(6, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+}
+
+.widget-weekday {
+  display: grid;
+  place-items: center;
+  height: 14px;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  color: var(--text-tertiary);
+}
+
+.widget-day {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-day[data-empty] {
+  visibility: hidden;
+}
+
+.widget-day[aria-current="date"] {
+  background: var(--i-text);
+  color: var(--i-fill);
+  font-weight: var(--type-title-weight);
+}
+
+/* -------------------------------------------------------------- system */
+
+/* One section, three meters: CPU, RAM, storage. The Rust thread samples
+   every 2 s and fills ease toward each sample instead of stepping. A meter
+   turns the danger color only when its resource is nearly exhausted. */
+.system-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 22px 44px minmax(0, 1fr) 84px;
+  gap: var(--space-2);
+  align-items: center;
+  height: 22px;
+}
+
+.stat-well {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(var(--paper) / 0.06);
+  color: var(--text-secondary);
+}
+
+.stat-well svg {
+  width: 12px;
+  height: 12px;
+}
+
+.stat-label {
+  color: var(--text-secondary);
+}
+
+.stat-meter {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--paper) / 0.1);
+  overflow: hidden;
+}
+
+.stat-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 2px;
+  background: rgb(var(--paper) / 0.45);
+  /* §11 — meters resample every 2 s; scale keeps the glide off the layout. */
+  transform: scaleX(var(--stat-p, 1));
+  transform-origin: 0 50%;
+  transition: transform 900ms var(--ease-out-quint);
+}
+
+.stat-value {
+  text-align: right;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.stat-row[data-critical] .stat-meter-fill {
+  background: rgb(var(--danger));
+}
+
+.stat-row[data-critical] .stat-value {
+  color: rgb(var(--danger));
+}
+
+/* ----------------------------------------------------------- transient */
+
+/* Day Sheet: the end-of-day card covers the expanded island while it is
+   up and sizes the shell itself (`--daysheet-h`, set from the measured
+   card; Rust grows the window to match). Same enter/exit path as the
+   transient cards below: down from the top edge, exit faster. */
+.notch-root[data-daysheet="true"] .notch-shell {
+  height: var(--daysheet-h, 190px);
+  /* Only the card's own height animates here; the shell's normal height
+     is spring-driven frame by frame and must never lag a transition. */
+  transition: height 260ms var(--ease-cocoa);
+}
+
+.daysheet-card {
+  /* Top-anchored with auto height: the measured height is the content's
+     own, which is what the shell and the Rust window grow to. Above the
+     transient layer, so a passing Wi-Fi or volume card cannot cover the
+     header or the dismiss key of the one card that stays up. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 9px var(--i-pad-x) 7px;
+  background: var(--i-fill);
+  color: var(--i-text);
+  opacity: 1;
+  transform: none;
+  transform-origin: 50% 0;
+  transition:
+    transform 260ms var(--ease-cocoa),
+    opacity 220ms var(--ease-out-quint);
+}
+
+@starting-style {
+  .daysheet-card:not([data-leaving]) {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+
+.daysheet-card[data-leaving] {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.96);
+  transition-duration: 180ms, 160ms;
+}
+
+.daysheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.daysheet-divider {
+  height: 1px;
+  flex: none;
+  background: rgb(var(--paper) / 0.07);
+}
+
+.daysheet-title {
+  color: var(--i-text);
+}
+
+.daysheet-date {
+  color: var(--i-dim);
+}
+
+.daysheet-dismiss {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--i-dim);
+  cursor: pointer;
+  transition:
+    color 160ms var(--ease-out-quint),
+    background-color 160ms var(--ease-out-quint),
+    transform 160ms var(--ease-out-quint);
+}
+
+.daysheet-dismiss:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) {
+  .daysheet-dismiss:hover {
+    color: var(--i-text);
+    background: var(--i-surface);
+  }
+}
+
+.daysheet-dismiss:focus-visible {
+  outline: 2px solid rgb(var(--paper) / 0.75);
+  outline-offset: 2px;
+}
+
+.daysheet-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.daysheet-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 22px;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 220ms var(--ease-out-quint),
+    transform 220ms var(--ease-out-quint);
+}
+
+/* Rows arrive a beat apart (delay set inline, 40ms per row), the same
+   stagger language as the island rows. It never blocks the dismiss key. */
+@starting-style {
+  .daysheet-row {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* The well is a scanning aid: the eye finds a metric by its glyph
+   before reading its label. Same 22px well as the transient cards. */
+.daysheet-iconwell {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--i-surface);
+  color: var(--i-dim);
+}
+
+.daysheet-label {
+  color: var(--i-dim);
+}
+
+.daysheet-values {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.daysheet-value {
+  color: var(--i-text);
+}
+
+.daysheet-average {
+  color: var(--i-dim);
+}
+
+.daysheet-footer {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid rgb(var(--paper) / 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.daysheet-dots {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.daysheet-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(var(--paper) / 0.16);
+}
+
+.daysheet-dot[data-active="true"] {
+  background: rgb(var(--paper) / 0.85);
+}
+
+/* Today is the live day: its dot alone carries the accent, and only
+   when the day is active so far. */
+.daysheet-dot[data-current="true"] {
+  background: rgb(var(--paper) / 0.35);
+}
+
+.daysheet-dot[data-current="true"][data-active="true"] {
+  background: rgb(var(--accent));
+}
+
+.daysheet-consistency {
+  color: var(--i-dim);
+}
+
+/* Transient states are overlays, not sections: the charger plugging in and
+   Bluetooth audio arriving play a short card inside the notch and dismiss
+   themselves. pointer-events: none — an event can never block input. */
+.transient {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.transient-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: calc(100% - var(--space-4));
+  padding: var(--space-1) var(--space-2);
+  border-radius: 8px;
+  /* One solid raised plate, not a sheen: the card is an object on the edge,
+     so it carries a rim and one shadow instead of a gradient. */
+  background: rgb(var(--ink) / 0.94);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--paper) / 0.11),
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 6px 16px rgb(0 0 0 / 0.42);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 260ms var(--ease-cocoa),
+    opacity 220ms var(--ease-out-quint);
+}
+
+/* §7 — the card arrives from the top edge it lives against, and leaves along
+   the same path. Exit is faster than enter. */
+@starting-style {
+  .transient:not([data-leaving]) .transient-card {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+
+.transient[data-leaving] .transient-card {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.96);
+  transition-duration: 180ms, 160ms;
+}
+
+.transient-well {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  /* Wells are 6px in this system, not pills: the radius says "container". */
+  border-radius: 6px;
+  background: rgb(var(--accent) / 0.18);
+  color: rgb(var(--accent) / 0.95);
+}
+
+.transient-well svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* A disconnect is information, not celebration: the same card, quiet wells. */
+.transient-card[data-muted] .transient-well {
+  background: rgb(var(--paper) / 0.08);
+  color: var(--text-secondary);
+}
+
+.transient-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.transient-title {
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.transient-sub {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.transient-batt {
+  width: 52px;
+  height: 4px;
+  flex: none;
+  border-radius: 2px;
+  background: rgb(var(--paper) / 0.14);
+  overflow: hidden;
+}
+
+.transient-batt-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: rgb(var(--accent));
+  /* The level climbs in from empty as the card mounts; a one-shot reveal. */
+  animation: transient-batt-rise 700ms var(--ease-out-quint);
+}
+
+@keyframes transient-batt-rise {
+  from {
+    width: 0;
+  }
+}
+
+/* Collapsed, the card condenses to one quiet line inside the 152×30 pill:
+   the well keeps the state, so the meta dot stands down with the sub-line. */
+.transient[data-phase="collapsed"] .transient-sub,
+.transient[data-phase="collapsed"] .transient-batt {
+  display: none;
+}
+
+.transient[data-phase="collapsed"] .transient-card {
+  padding: 2px 8px;
+}
+
+.transient[data-phase="collapsed"] .transient-title {
+  font-size: var(--type-label-size);
+  line-height: 1.2;
+  letter-spacing: var(--type-label-tracking);
+  font-weight: var(--type-label-weight);
+}
+
+/* -------------------------------------------------------------- tabs */
+
+/* No padding here on purpose: the indicator's left:0 must share a coordinate
+   space with button.offsetLeft, which the measurement uses. */
+.notch-tabs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  border-radius: 8px;
+  /* §12 — a lighter interactive material over the structural shell. Blur
+     and a bright top edge make it read as a surface catching light. */
+  background: rgb(var(--paper) / 0.055);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--paper) / 0.06),
+    inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+/* §12 — fade where content meets floating chrome instead of a hard divider. */
+.notch-expanded::after {
+  content: "";
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: 30px;
+  height: 8px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(var(--ink) / 0.55));
+}
+
+/* Tabs are icon-only: the name lives in the tooltip and the accessible
+   name, never on the rail. Nine 44px-wide tabs fill the rail exactly. */
+.tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: default;
+  transition:
+    color 160ms var(--ease-out-quint),
+    transform 100ms var(--ease-out-quint);
+}
+
+.tab svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--text-secondary);
+  }
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text-on-light);
+}
+
+.tab:active {
+  transform: scale(0.92);
+}
+
+/* §16 wayfinding — the page name appears on hover and on keyboard focus, so
+   icon-only never costs orientation. Delayed on hover so a sweep across the
+   rail does not strobe nine tooltips; instant on focus. */
+.tab::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(var(--ink) / 0.95);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--paper) / 0.12),
+    0 2px 6px rgb(0 0 0 / 0.35);
+  color: var(--text-primary);
+  font-size: var(--type-label-size);
+  line-height: 1.2;
+  letter-spacing: var(--type-label-tracking);
+  font-weight: var(--type-label-weight);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%) translateY(2px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 125ms var(--ease-out-quint),
+    transform 125ms var(--ease-out-quint);
+  transition-delay: 400ms;
+  z-index: 6;
+}
+
+@media (hover: hover) {
+  .tab:hover::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+.tab:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+  transition-delay: 0ms;
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ind-w, 0px);
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(var(--paper) / 0.82);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 1px 2px rgb(0 0 0 / 0.35);
+  transform: translateX(var(--ind-x, 0px));
+  pointer-events: none;
+}
+
+/* ----------------------------------------------------------- settings */
+
+/* Two groups, one 24px row height: what the notch machine does, and which
+   agents the Usage page shows. No row is a placeholder — the shortcut is a
+   footnote at the bottom, not a setting that cannot be changed. */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: 0;
+  /* Safety net, not the plan: the rows above are sized to fit the 126px page
+     area. If a larger font metric ever pushes them over, the page scrolls
+     instead of clipping an agent off the bottom edge. */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  /* Rows are tight because the agent list and the usage chips now span both
+     columns: three stacked rows have to share the 126px page with the two
+     groups above them. */
+  gap: 4px var(--space-4);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.settings-daysheet {
+  grid-column: 1 / -1;
+}
+
+/* Hour steppers: the same raised track as the segmented control, with
+   minus/plus keys either side of the tabular value. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  height: 24px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--i-surface);
+}
+
+.stepper-key {
+  width: 20px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--i-dim);
+  cursor: pointer;
+  transition: color 160ms var(--ease-out-quint);
+}
+
+@media (hover: hover) {
+  .stepper-key:hover:not(:disabled) {
+    color: var(--i-text);
+  }
+}
+
+.stepper-key:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepper-key:focus-visible {
+  outline: 2px solid rgb(var(--paper) / 0.75);
+  outline-offset: 1px;
+}
+
+.stepper-value {
+  min-width: 38px;
+  text-align: center;
+  color: var(--i-text);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+}
+
+.settings-heading {
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  line-height: var(--type-label-leading);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 22px;
+}
+
+.settings-label {
+  min-width: 0;
+  color: var(--i-text);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  letter-spacing: var(--type-body-tracking);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The three speeds are one track with a white selected slot — the same
+   instrument as the timer's lengths, not an 18px button row floating in a
+   20px well. */
+.segmented {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  height: 24px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--i-surface);
+}
+
+.segmented button {
+  height: 18px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  transition:
+    background-color 160ms var(--ease-out-quint),
+    color 160ms var(--ease-out-quint);
+}
+
+@media (hover: hover) {
+  .segmented button:hover {
+    color: var(--i-text);
+  }
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--i-text);
+  color: #000;
+}
+
+/* 30×17: a switch you can hit without aiming, with the thumb on transform so
+   a quick double-toggle never jumps. */
+.switch {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.16);
+  transition: background-color 180ms var(--ease-out-quint);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--i-text);
+  transform: translateX(0);
+  transition:
+    transform 180ms var(--ease-out-quint),
+    background-color 180ms var(--ease-out-quint);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--i-accent);
+}
+
+.switch[aria-checked="true"]::after {
+  transform: translateX(13px);
+  background: var(--i-fill);
+}
+
+/* Per-agent support list: a dot, the name, and what Miro can do with it, as
+   six 14px rows three to a line across the full width. Pills were 22px tall
+   and wrapped one per line inside a half column, so the last three agents
+   ended up under the notch's bottom edge — the list was complete and looked
+   truncated. Rows fit all six in 34px and never truncate a state. */
+.settings-agents {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-agent {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 14px;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.settings-agent::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.settings-agent[data-state="connected"]::before {
+  background: var(--i-accent);
+  opacity: 1;
+}
+
+.settings-agent[data-state="unsupported"] {
+  opacity: 0.55;
+}
+
+.settings-agent-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The state belongs to the name beside it. Pushed to the cell's right edge it
+   sat nearer the next agent's dot than its own name, so the row read as
+   "Claude Code … Connected ● Codex". */
+.settings-agent-state {
+  flex: none;
+  color: var(--i-text);
+  opacity: 0.7;
+}
+
+/* Agents are chips that carry their own name: filled means "on the Usage
+   page", a hairline means hidden. One press target each. */
+.settings-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* The chips lost their place under the AI usage heading when the agent list
+   took that spot, so the row carries its own one-word label. */
+.settings-chips-label {
+  margin-right: 2px;
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  line-height: var(--type-label-leading);
+}
+
+.settings-chip {
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  color: var(--i-dim);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  white-space: nowrap;
+  transition:
+    background-color 160ms var(--ease-out-quint),
+    box-shadow 160ms var(--ease-out-quint),
+    color 160ms var(--ease-out-quint);
+}
+
+.settings-chip[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+  color: var(--i-text);
+}
+
+@media (hover: hover) {
+  .settings-chip:hover {
+    color: var(--i-text);
+  }
+}
+
+/* ------------------------------------------------------------- states */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  text-align: center;
+}
+
+.empty-title {
+  color: var(--text-secondary);
+}
+
+.empty-hint {
+  color: var(--text-tertiary);
+}
+
+/* ------------------------------------------------- §14 accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .fuel-value,
+  .stat-meter-fill {
+    transition-duration: 0.01ms;
+  }
+
+  /* §14 — the volume popover appears without the grow-in; the rail still
+     tracks the finger 1:1. */
+  .vol-pop {
+    animation: none;
+  }
+
+  /* §14 — transient states keep the cross-fade that says "something
+     happened" and drop the slide, scale, and battery climb. */
+  .transient-card {
+    transition:
+      opacity 180ms ease,
+      transform 0.01ms;
+  }
+
+  @starting-style {
+    .transient:not([data-leaving]) .transient-card {
+      transform: none;
+    }
+  }
+
+  .transient[data-leaving] .transient-card {
+    transform: none;
+  }
+
+  .transient-batt-fill {
+    animation-duration: 0.01ms;
+  }
+
+  /* §14 — the Day Sheet card keeps its cross-fade and drops the slide. */
+  .daysheet-card {
+    transition:
+      opacity 180ms ease,
+      transform 0.01ms;
+  }
+
+  @starting-style {
+    .daysheet-card:not([data-leaving]) {
+      transform: none;
+    }
+  }
+
+  .daysheet-card[data-leaving] {
+    transform: none;
+  }
+
+  .daysheet-row {
+    transition:
+      opacity 180ms ease,
+      transform 0.01ms;
+  }
+
+  @starting-style {
+    .daysheet-row {
+      transform: none;
+    }
+  }
+
+  /* §14 — the volume HUD keeps its fade that says "the level changed" and
+     drops the slide, the caret pop and the segment spring. */
+  .volume-hud-card {
+    transform: none;
+    transition: opacity 180ms ease;
+  }
+
+  .volume-hud-delta {
+    animation: none;
+  }
+
+  .volume-hud-tick {
+    animation: none;
+  }
+
+  .volume-hud-seg {
+    transition-duration: 1ms;
+  }
+
+  /* §14 — gentler equivalents, not absence: the title keeps its ellipsis
+     (track back to inline text, echo copy hidden), the equalizer keeps its
+     shape, the live dot keeps its color, the face rests open and still. */
+  /* §14 — a long title keeps its ellipsis instead of scrolling. */
+  .island-track-title[data-marquee="true"] .island-title-track {
+    animation: none;
+    /* The track becomes the clip again — text-overflow cannot apply
+       through a block child, so the ellipsis needs this box inline. */
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .island-track-title[data-marquee="true"] .island-title-copy + .island-title-copy {
+    display: none;
+  }
+
+  .island-track-title[data-marquee="true"] {
+    text-overflow: ellipsis;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* §14 — the island keeps comprehension, drops movement: visualizer rests,
+     battery and progress jump to their values, rows cross-fade in place. */
+  .island-visualizer[data-playing="true"] i {
+    animation: none;
+    height: 8px;
+  }
+
+  .island-row,
+  .island-ring-fill,
+  .island-progress-fill,
+  .island-tab {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .notch-tabs {
+    background: rgb(var(--paper) / 0.08);
+    backdrop-filter: none;
+  }
+
+  .notch-expanded::after {
+    background: rgb(var(--ink));
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-secondary: rgb(var(--paper) / 0.84);
+    --text-tertiary: rgb(var(--paper) / 0.66);
+    --hairline: rgb(var(--paper) / 0.22);
+  }
+
+  .island-track-artist,
+  .island-date {
+    color: rgb(255 255 255 / 0.9);
+  }
+
+  .notch-tabs {
+    background: rgb(var(--paper) / 0.09);
+    box-shadow: inset 0 0 0 1px rgb(var(--paper) / 0.2);
+  }
+
+  .tab-indicator {
+    background: rgb(var(--paper));
+  }
+
+}

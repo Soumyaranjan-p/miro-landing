@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The original Miro2 desktop app lives in this folder for reference;
+    // it is a separate Vite/Tauri project and is never linted or modified.
+    "Miro2/**",
   ]),
 ]);
 

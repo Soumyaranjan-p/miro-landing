@@ -18,7 +18,10 @@
 body {
   background: linear-gradient(115deg, rgb(255, 255, 255), rgb(212, 223, 237));
   color: var(--text-primary);
-  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  /* SF Pro first where available (Apple devices); Inter (loaded via
+     next/font) is the fallback everywhere else, e.g. Windows. */
+  font-family: "SF Pro Display", "SF Pro Text", "SF Pro", var(--font-inter), "Inter", system-ui, sans-serif;
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
