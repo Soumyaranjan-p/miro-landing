@@ -67,9 +67,10 @@ export default function WindowsDesktop() {
           aria-hidden="true"
         >
           <div
+            data-parallax="0.06"
             className="pointer-events-none absolute -right-[70px] -bottom-[120px] h-[400px] w-[580px] rounded-[50%] opacity-60 blur-[64px]"
             style={{
-              transform: "rotate(-24deg)",
+              rotate: "-24deg",
               background:
                 "radial-gradient(circle at 35% 40%, rgba(110,190,255,.95), rgba(29,95,196,.4) 55%, transparent 75%)",
             }}

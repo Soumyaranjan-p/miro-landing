@@ -2,10 +2,29 @@
 
 
 
-import { useEffect, type MouseEvent as ReactMouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import Link from "next/link";
-import PixelShatterButton from "./components/PixelShatterButton";
+import { Volume2, VolumeX } from "lucide-react";
 import MiroHero from "./components/MiroHero";
+import {
+  initParallax,
+  initReveal,
+  initScrollProgress,
+  initSmoothScroll,
+  scrollToSection,
+  scrollToTop,
+} from "./lib/smooth-scroll";
+import {
+  initSoundEffects,
+  playSound,
+  setSoundEnabled,
+  SOUND_STORAGE_KEY,
+} from "./lib/sound";
 
 const RELEASES = "https://github.com/Soumyaranjan-p/Miro2/releases";
 
@@ -14,13 +33,13 @@ const RELEASES = "https://github.com/Soumyaranjan-p/Miro2/releases";
    section here and pushes the path, so the address bar reads /install. */
 function goSection(event: ReactMouseEvent, id: string, path: string) {
   event.preventDefault();
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  scrollToSection(id);
   window.history.pushState(null, "", path);
 }
 
 function goHome(event: ReactMouseEvent) {
   event.preventDefault();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  scrollToTop();
   window.history.pushState(null, "", "/");
 }
 
@@ -96,7 +115,7 @@ const FAQ: Array<[string, string]> = [
 
 function SectionHead({ index, title, lead }: { index: string; title: string; lead?: string }) {
   return (
-    <div className="mb-6">
+    <div className="mb-6" data-reveal="">
       <p className="text-[12px] font-medium tracking-[0.08em] uppercase" style={{ color: "var(--text-tertiary)" }}>
         <span style={{ color: "var(--text-primary)" }}>{index}</span>
         <span aria-hidden="true" className="mx-2">/</span>
@@ -111,14 +130,77 @@ function SectionHead({ index, title, lead }: { index: string; title: string; lea
   );
 }
 
+/* Sound preference as an external store: off by default (and on the
+   server), synced from localStorage on the client after hydration. */
+function subscribeSoundPreference(callback: () => void): () => void {
+  window.addEventListener("storage", callback);
+  window.addEventListener("miro-sound-preference", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("miro-sound-preference", callback);
+  };
+}
+
+function getSoundSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function getSoundServerSnapshot(): boolean {
+  return false;
+}
+
 export default function Home() {
+  const soundOn = useSyncExternalStore(
+    subscribeSoundPreference,
+    getSoundSnapshot,
+    getSoundServerSnapshot,
+  );
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundEnabled(next);
+    window.dispatchEvent(new Event("miro-sound-preference"));
+    if (next) playSound("toggle");
+  };
+
+  // Lenis smooth scrolling + delegated UI sounds + scroll reveals,
+  // progress bar and parallax, all cleaned up on unmount. No
+  // modal/menu/drawer exists on this page yet; when one is added,
+  // call pauseSmoothScroll()/resumeSmoothScroll() around it.
+  const progressRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const cleanupScroll = initSmoothScroll();
+    const cleanupSound = initSoundEffects();
+    const cleanupReveal = initReveal();
+    const cleanupProgress = initScrollProgress(progressRef.current);
+    const cleanupParallax = initParallax();
+    return () => {
+      cleanupScroll();
+      cleanupSound();
+      cleanupReveal();
+      cleanupProgress();
+      cleanupParallax();
+    };
+  }, []);
+
   // Landing directly on a slash route (or Back/Forward to one) jumps
-  // to that section; "/" goes to the top.
+  // to that section; "/" goes to the top. Legacy #section URLs from
+  // before the slash routes are cleaned up to their / equivalent.
   useEffect(() => {
     const jump = () => {
+      const hash = window.location.hash;
+      if (hash === "#top") {
+        window.history.replaceState(null, "", "/");
+      } else if (SECTION_ROUTES[`/${hash.slice(1)}`]) {
+        window.history.replaceState(null, "", `/${hash.slice(1)}`);
+      }
       const id = SECTION_ROUTES[window.location.pathname];
-      if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
-      else window.scrollTo(0, 0);
+      if (id) scrollToSection(id, true);
+      else scrollToTop(true);
     };
     jump();
     window.addEventListener("popstate", jump);
@@ -127,6 +209,15 @@ export default function Home() {
 
   return (
     <div id="top" className="flex min-h-screen flex-col">
+      {/* Scroll progress: 2px line at the very top, scaleX driven by
+          Lenis (see initScrollProgress). Sits above the sticky header
+          visually, below any future modal/dropdown layer (z-100+). */}
+      <div
+        ref={progressRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[var(--text-primary)]"
+        style={{ transform: "scaleX(0)" }}
+      />
       {/* Navigation */}
       <header
         className="sticky top-0 z-50 backdrop-blur-md"
@@ -153,17 +244,35 @@ export default function Home() {
               FAQ
             </a>
           </div>
-          <a
-            href={RELEASES}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mi-btn mi-icon-start inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-black text-[14px] font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 sm:mi-icon-start"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
-              <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
-            </svg>
-            Get Miro
-          </a>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              data-sound="toggle"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
+              title={soundOn ? "Sound on" : "Sound off"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-black/5 hover:text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+            >
+              {soundOn ? (
+                <Volume2 size={16} aria-hidden="true" />
+              ) : (
+                <VolumeX size={16} aria-hidden="true" />
+              )}
+            </button>
+            <a
+              href={RELEASES}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-sound="click"
+              className="mi-btn mi-icon-start inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-black text-[14px] font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 sm:mi-icon-start"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+                <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
+              </svg>
+              Get Miro
+            </a>
+          </div>
         </nav>
       </header>
 
@@ -193,22 +302,39 @@ export default function Home() {
           Miro sits at the top of your Windows screen.<br className="hidden sm:block" /> Touch the top edge and it opens. Move away and it closes.
         </p>
 
-        <div id="demo" className="mt-8 w-full scroll-mt-20">
+        <div id="demo" className="mt-8 w-full">
           <div className="mi-shots"><MiroHero /></div>
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <PixelShatterButton href={RELEASES} label="Download for Windows" external />
+          <a
+            href={RELEASES}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-sound="click"
+            className="mi-btn group inline-flex items-center justify-center gap-[9px] rounded-full bg-black py-3 ps-7 pe-[25px] text-[15px] font-semibold text-white shadow-[0_10px_30px_rgba(9,10,12,0.25)] hover:shadow-[0_16px_40px_rgba(9,10,12,0.32)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0 transition-transform duration-200 group-hover:-translate-y-px">
+              <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
+            </svg>
+            Download for Windows
+          </a>
           <a
             href="/how"
+            data-sound="click"
             onClick={(event) => goSection(event, "how", "/how")}
-            className="mi-surface mi-btn mi-icon-end inline-flex items-center justify-center gap-2 rounded-full py-3 text-[15px] font-medium bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+            className="mi-surface mi-btn group inline-flex items-center justify-center gap-2.5 rounded-full bg-white py-2 ps-6 pe-2 text-[15px] font-medium hover:bg-[rgba(9,10,12,0.03)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
             style={{ color: "var(--text-primary)" }}
           >
             How it works
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-              <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
-            </svg>
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/5 transition-colors duration-300 group-hover:bg-black group-hover:text-white"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">
+                <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
+              </svg>
+            </span>
           </a>
         </div>
       
@@ -216,11 +342,11 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-20 px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="01" title="How it works" lead="The strip opens on hover and closes on its own. You rarely need to touch it." />
         <dl>
-          {BEHAVIOUR.map(([term, detail]) => (
-            <div key={term} className="grid gap-1 py-5 sm:grid-cols-[180px_1fr] sm:gap-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+          {BEHAVIOUR.map(([term, detail], index) => (
+            <div key={term} data-reveal="" data-reveal-delay={Math.min(index * 60, 300)} className="grid gap-1 py-5 sm:grid-cols-[180px_1fr] sm:gap-6" style={{ borderTop: "1px solid var(--hairline)" }}>
               <dt className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>{term}</dt>
               <dd className="max-w-[560px] text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{detail}</dd>
             </div>
@@ -229,11 +355,11 @@ export default function Home() {
       </section>
 
       {/* Install */}
-      <section id="install" className="mx-auto w-full max-w-[848px] scroll-mt-20 px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="install" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="02" title="Install" lead="Four steps. No account at any of them." />
         <ol>
           {INSTALL_STEPS.map((step, i) => (
-            <li key={step.title} className="grid gap-1 py-5 sm:grid-cols-[56px_180px_1fr] sm:gap-4" style={{ borderTop: "1px solid var(--hairline)" }}>
+            <li key={step.title} data-reveal="" data-reveal-delay={i * 60} className="grid gap-1 py-5 sm:grid-cols-[56px_180px_1fr] sm:gap-4" style={{ borderTop: "1px solid var(--hairline)" }}>
               <span className="text-[22px] leading-none font-semibold" style={{ color: "var(--text-tertiary)" }} aria-hidden="true">
                 {i + 1}
               </span>
@@ -252,18 +378,18 @@ export default function Home() {
       </section>
 
       {/* Privacy */}
-      <section className="mx-auto w-full max-w-[848px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="03" title="Privacy" lead="Your data stays in files on your PC. Miro has no server for it." />
         <div className="space-y-4 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          <p>
+          <p data-reveal="">
             There is no account, no cloud copy and no tracking. Your tasks, your water log, your
             focus timer and your Day Sheet log sit in files on your PC.
           </p>
-          <p>
+          <p data-reveal="" data-reveal-delay={80}>
             AI usage comes from files that Claude Code, Codex, Devin, OpenCode and Zcode already
             save on your PC. Miro keeps token totals only. It never reads or keeps your prompts.
           </p>
-          <p>
+          <p data-reveal="" data-reveal-delay={160}>
             Lyrics are the one feature that uses the network. Miro sends the song title and artist
             to LRCLIB and caches the result for that run. If you never press the captions button,
             Miro sends nothing.
@@ -272,12 +398,13 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto w-full max-w-[848px] scroll-mt-20 px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="faq" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="04" title="FAQ" />
         <div>
           {FAQ.map(([question, answer], i) => (
-            <details key={question} className="group mi-faq-row" style={{ borderTop: "1px solid var(--hairline)" }} open={i === 0 ? true : undefined}>
+            <details key={question} data-reveal="" data-reveal-delay={Math.min(i * 50, 250)} className="group mi-faq-row" style={{ borderTop: "1px solid var(--hairline)" }} open={i === 0 ? true : undefined}>
               <summary
+                data-sound="toggle"
                 className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
                 style={{ color: "var(--text-primary)" }}
               >
@@ -297,7 +424,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="mt-auto px-6" style={{ borderTop: "1px solid var(--hairline)" }}>
         <div className="mx-auto w-full max-w-[800px] py-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <div data-reveal="" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <p className="text-[12px] leading-snug" style={{ color: "var(--text-tertiary)" }}>
               © 2026 Miro. All rights reserved.
             </p>

@@ -32,6 +32,60 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Smooth scrolling (Lenis): native CSS smooth is off so Lenis owns the
+   wheel; anchor jumps go through Lenis too (see app/lib/smooth-scroll.ts). */
+html {
+  scroll-behavior: auto;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Scroll reveals: [data-reveal] starts faded and 16px low, then settles
+   in once (IntersectionObserver adds .is-revealed). Only transform and
+   opacity animate, so nothing ever shifts layout. --reveal-delay is set
+   from data-reveal-delay by the observer for light staggering.
+   The hidden state is scoped to html.js (added by an inline script in
+   the root layout before first paint), so with no JS — or if the
+   observer never runs — content is simply visible. */
+html.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+html.js [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Parallax elements (decorative only) opt into transform compositing. */
+[data-parallax] {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  [data-parallax] {
+    will-change: auto;
+  }
+}
+
 /* Form controls don't inherit the body font by default in every browser */
 button,
 input,
