@@ -20,17 +20,87 @@ type UnlistenFn = () => void;
 
 /* ── simulated usage settings + usage ──────────────────────────────────── */
 
-let usageSettings: UsageSettings = { providers: {} };
+/* The real app persists these in app-data files; the demo shim keeps the
+   same contract in localStorage so Settings choices survive a reload. */
+const USAGE_SETTINGS_KEY = "miro.usageSettings";
+const NOTCH_PREFS_KEY = "miro.notchPrefs";
+
+function loadStored<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function storeValue(key: string, value: unknown): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage can be unavailable; the in-memory copy still works.
+  }
+}
+
+let usageSettings: UsageSettings = loadStored(USAGE_SETTINGS_KEY, {
+  providers: {},
+});
 const usageSubs = new Set<(state: UsageState) => void>();
 
+// Landing-only mutable copy: the demo's "Use AI tokens" button spends from
+// it, so the AI Usage page moves like a working machine would.
+let simulatedUsage: UsageState | null = null;
+
 function buildUsageState(): UsageState {
-  const base = mockUsageState();
+  const base = simulatedUsage ?? mockUsageState();
   return {
+    providers: base.providers.map((provider) => {
+      const saved = usageSettings.providers[provider.id];
+      const override = saved?.limitOverride ?? null;
+      return {
+        ...provider,
+        enabled: saved?.enabled ?? true,
+        // A stored limit override re-bases every window's percent, as
+        // the Rust usage engine does with usage_settings_set.
+        windows:
+          override !== null && override > 0
+            ? provider.windows.map((window) => ({
+                ...window,
+                limit: override,
+                percent: (window.used / override) * 100,
+              }))
+            : provider.windows,
+      };
+    }),
+  };
+}
+
+/** Landing-only demo event: spend a chunk of every shown provider's allowance. */
+export function simulateAIUsage(): void {
+  const base = simulatedUsage ?? mockUsageState();
+  simulatedUsage = {
     providers: base.providers.map((provider) => ({
       ...provider,
-      enabled: usageSettings.providers[provider.id]?.enabled ?? true,
+      present: true,
+      windows:
+        provider.windows.length > 0
+          ? provider.windows.map((window) => {
+              const limit = window.limit > 0 ? window.limit : window.used + 10_000_000;
+              const used = Math.min(limit, window.used + Math.round(limit * 0.08));
+              return { ...window, used, limit, percent: (used / limit) * 100 };
+            })
+          : [
+              {
+                label: "Today",
+                used: 4_200_000,
+                limit: 20_000_000,
+                percent: 21,
+                resetsAt: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+              },
+            ],
     })),
   };
+  emitUsage();
 }
 
 function emitUsage(): void {
@@ -52,6 +122,7 @@ export async function setUsageSettings(settings: UsageSettings): Promise<void> {
       Object.entries(settings.providers).map(([id, value]) => [id, { ...value }]),
     ),
   };
+  storeValue(USAGE_SETTINGS_KEY, usageSettings);
   emitUsage();
 }
 
@@ -67,7 +138,10 @@ export function onUsageUpdate(
 
 /* ── simulated notch prefs (Settings page) ─────────────────────────────── */
 
-let notchPrefs: NotchPrefs = { hideOnFullscreen: true, autoHideDelayMs: 800 };
+let notchPrefs: NotchPrefs = loadStored(NOTCH_PREFS_KEY, {
+  hideOnFullscreen: true,
+  autoHideDelayMs: 800,
+});
 const prefsSubs = new Set<(prefs: NotchPrefs) => void>();
 
 export async function notchPrefsGet(): Promise<NotchPrefs> {
@@ -79,6 +153,7 @@ export async function notchPrefsSet(
   autoHideDelayMs: number,
 ): Promise<void> {
   notchPrefs = { hideOnFullscreen, autoHideDelayMs };
+  storeValue(NOTCH_PREFS_KEY, notchPrefs);
   prefsSubs.forEach((cb) => cb({ ...notchPrefs }));
 }
 

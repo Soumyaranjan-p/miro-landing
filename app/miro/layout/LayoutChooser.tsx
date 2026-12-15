@@ -74,13 +74,33 @@ export function LayoutChooser({ embed = false }: { embed?: boolean }) {
       // Storage can be unavailable; the highlight still works this session.
     }
     window.setTimeout(() => {
+      if (windows.length === 0) {
+        setStatus({ tone: "error", text: "No windows found to tile." });
+        return;
+      }
       const outcome = applySimLayout(
         layout.rects.map((rect) => ({ ...rect })),
         GAP,
       );
       const expected = Math.min(layout.rects.length, windows.length);
       if (outcome.moved === 0 && expected > 0) {
-        setStatus({ tone: "error", text: "No windows could be moved." });
+        setStatus({
+          tone: "error",
+          text:
+            outcome.found === 0
+              ? "No windows found to tile."
+              : "No windows could be moved.",
+        });
+        return;
+      }
+      if (outcome.moved < expected) {
+        const missing = windows
+          .slice(outcome.moved, expected)
+          .map((win) => appNameOf(win));
+        setStatus({
+          tone: "warn",
+          text: `${missing.join(", ")}: could not be placed.`,
+        });
         return;
       }
       if (outcome.unfit.length > 0) {
@@ -109,10 +129,14 @@ export function LayoutChooser({ embed = false }: { embed?: boolean }) {
     setStatus({ tone: "busy", text: "Restoring windows…" });
     window.setTimeout(() => {
       const count = restoreSimLayout();
-      setStatus({
-        tone: "ok",
-        text: `${count} window${count === 1 ? "" : "s"} restored.`,
-      });
+      setStatus(
+        count === 0
+          ? { tone: "warn", text: "Nothing to restore — no layout has been applied." }
+          : {
+              tone: "ok",
+              text: `${count} window${count === 1 ? "" : "s"} restored.`,
+            },
+      );
     }, 180);
   }, [restoreSimLayout]);
 
@@ -146,7 +170,15 @@ export function LayoutChooser({ embed = false }: { embed?: boolean }) {
                   event.preventDefault();
                   const from = dragFrom.current;
                   dragFrom.current = null;
-                  if (from !== null) moveSimWindow(from, index);
+                  if (from !== null && from !== index) {
+                    moveSimWindow(from, index);
+                    // Re-tile in the new order with the same status
+                    // feedback as the Apply buttons, as Miro2 does.
+                    const layout = LAYOUTS.find(
+                      (entry) => entry.id === lastApplied,
+                    );
+                    if (layout) apply(layout);
+                  }
                 }}
                 onDragEnd={() => {
                   dragFrom.current = null;

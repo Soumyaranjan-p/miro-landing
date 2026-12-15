@@ -1,215 +1,318 @@
 "use client";
 
+
+
+import { useEffect, type MouseEvent as ReactMouseEvent } from "react";
+import Link from "next/link";
 import PixelShatterButton from "./components/PixelShatterButton";
 import MiroHero from "./components/MiroHero";
 
-export default function Home() {
+const RELEASES = "https://github.com/Soumyaranjan-p/Miro2/releases";
+
+/* Slash routes, no hashtag: /install, /faq and /how are real paths
+   (rewritten to / in next.config.ts). Clicking one scrolls to its
+   section here and pushes the path, so the address bar reads /install. */
+function goSection(event: ReactMouseEvent, id: string, path: string) {
+  event.preventDefault();
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.history.pushState(null, "", path);
+}
+
+function goHome(event: ReactMouseEvent) {
+  event.preventDefault();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.history.pushState(null, "", "/");
+}
+
+const SECTION_ROUTES: Record<string, string> = {
+  "/install": "install",
+  "/faq": "faq",
+  "/how": "how",
+};
+
+const BEHAVIOUR: Array<[string, string]> = [
+  ["Hover", "Hold the mouse on the strip for 120 milliseconds. The strip grows to a pill. Hold it for another 120 milliseconds and the strip opens."],
+  ["Move away", "The open strip closes to a pill after 300 milliseconds. It then rests at 4 pixels tall after a further 800 milliseconds by default. You can change that wait in Settings."],
+  ["Typing", "If you type in a box inside Miro, the strip stays open. It does not close in the middle of a sentence."],
+  ["Full screen", "Miro hides while a game or a full screen app runs. A normal window that fills the screen does not hide Miro."],
+  ["Charger and Bluetooth", "Plug in the charger and a small card shows the battery level. Connect or disconnect a Bluetooth audio device and a card shows that change. Each card leaves on its own. No card takes your keyboard focus."],
+  ["Day Sheet", "Once a day the strip opens with a summary of your day. It shows focus time, water, finished tasks, Claude tokens and songs played. Each number sits next to your average over the previous 7 days."],
+];
+
+const INSTALL_STEPS: Array<{ title: string; detail: string; note?: string }> = [
+  {
+    title: "Download the installer",
+    detail:
+      "Open the releases page on GitHub and download the installer for Windows. There is no account step. There is no sign in screen to skip.",
+  },
+  {
+    title: "Run it",
+    detail:
+      "Run the installer. Miro sits at the top center of your main screen. At rest it is 160 pixels wide and 4 pixels tall. It adds no taskbar button. It adds no tray icon. It does not start with Windows unless you set that choice yourself in Settings.",
+    note: "Windows might ask if you trust the installer. Miro is not code signed yet. Choose More info, then Run anyway, if Windows blocks the first run.",
+  },
+  {
+    title: "Hover the top edge",
+    detail:
+      "Move the mouse to the 4 pixel strip at the top center. Hold it for 120 milliseconds and the strip grows to a pill. Hold it for another 120 milliseconds and the strip opens. Drag sideways to move between pages. Click an icon at the bottom of the strip to jump to a page. Your music, focus timer, water count and tasks are already there. Nothing asks for an account.",
+  },
+  {
+    title: "Hide it when you want",
+    detail:
+      "Press Ctrl+Alt+Shift+N to hide the strip. Press the same keys again to bring it back. Move away and the strip closes to a pill after 300 milliseconds, then rests after a further 800 milliseconds by default. To stop Miro for good, end it in Task Manager.",
+  },
+];
+
+const FAQ: Array<[string, string]> = [
+  [
+    "Which versions of Windows does Miro support?",
+    "Windows 10 and Windows 11. Your PC also needs WebView2. Windows installs WebView2 on most PCs by itself. The music controls act on the song that Windows is playing. If the controls do nothing, open a media app and play a song first.",
+  ],
+  [
+    "Do I need an account?",
+    "No. There is no sign in and no cloud copy of your data. Your tasks, water log, focus timer and Day Sheet stay in files on your PC. AI usage stays on your PC too. The one request that leaves your PC is a song title and artist sent to LRCLIB to fetch lyrics.",
+  ],
+  [
+    "How do I hide or bring back the strip?",
+    "Press Ctrl+Alt+Shift+N. The same keys hide the strip and bring it back. Miro also hides itself while a game or a full screen app runs. A large normal window does not hide it. To stop Miro, end it in Task Manager.",
+  ],
+  [
+    "Why is my AI usage page empty?",
+    "Miro reads the files that Claude Code, Codex, Devin, OpenCode and Zcode save on your PC. A tool with no local file yet shows nothing. Run the tool once and check that you switched it on in Settings. Miro refreshes the numbers every 60 seconds. For Claude Code, OpenCode and Zcode, the limit is a guess from your largest past day or week. It is not a quota from the company. Codex and Devin report their own percentage.",
+  ],
+  [
+    "Will the strip get in the way?",
+    "At rest the strip is 4 pixels tall at the very top edge. It grows only while your mouse is on it. It closes in stages when you move away. It stays open while you type inside it. Cards for the charger and Bluetooth appear and leave on their own. They never take your keyboard.",
+  ],
+  [
+    "What is the Day Sheet?",
+    "The Day Sheet is one card at the end of the day. By default a day ends at 04:00 and the card shows at 22:00. The card lists your focus time and rounds, your water, your finished tasks, your Claude tokens and the songs you played. Each number sits next to your 7 day average for that number. A song counts only after 30 seconds of play. Skips never count. You can dismiss the card once and it will not return that day. You can turn it off in Settings.",
+  ],
+  [
+    "Is the demo on this page real?",
+    "No. The strip above runs in your browser on sample data. The buttons under it fake charger, Bluetooth, Wi-Fi, music, volume, water, task and AI usage events. Nothing leaves this page. Install Miro and it reads your real music, your real AI tool files and your real timer.",
+  ],
+];
+
+function SectionHead({ index, title, lead }: { index: string; title: string; lead?: string }) {
   return (
-    <div id="top" className="min-h-screen flex flex-col">
+    <div className="mb-6">
+      <p className="text-[12px] font-medium tracking-[0.08em] uppercase" style={{ color: "var(--text-tertiary)" }}>
+        <span style={{ color: "var(--text-primary)" }}>{index}</span>
+        <span aria-hidden="true" className="mx-2">/</span>
+        {title}
+      </p>
+      {lead ? (
+        <p className="mt-4 text-[19px] leading-[1.45]" style={{ color: "var(--text-primary)" }}>
+          {lead}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export default function Home() {
+  // Landing directly on a slash route (or Back/Forward to one) jumps
+  // to that section; "/" goes to the top.
+  useEffect(() => {
+    const jump = () => {
+      const id = SECTION_ROUTES[window.location.pathname];
+      if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+      else window.scrollTo(0, 0);
+    };
+    jump();
+    window.addEventListener("popstate", jump);
+    return () => window.removeEventListener("popstate", jump);
+  }, []);
+
+  return (
+    <div id="top" className="flex min-h-screen flex-col">
       {/* Navigation */}
-      <header className="sticky top-0 z-50 bg-white" style={{ borderBottom: "1px solid rgba(9, 10, 12, 0.08)" }}>
+      <header
+        className="sticky top-0 z-50 backdrop-blur-md"
+        style={{ background: "rgba(247, 247, 245, 0.88)", borderBottom: "1px solid var(--hairline)" }}
+      >
         <nav
-          className="relative flex items-center justify-between h-14 w-full max-w-[800px] mx-auto px-6 min-[848px]:px-0"
+          className="relative mx-auto flex h-14 w-full max-w-[848px] items-center justify-between px-6"
           aria-label="Main"
         >
-          <a
-            href="#top"
-            className="inline-flex items-center gap-2.5 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 rounded-md"
+          <Link
+            href="/"
+            onClick={goHome}
+            className="inline-flex shrink-0 items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
             aria-label="Miro home"
           >
-            <img src="/pfp.png" alt="" className="w-8 h-8 rounded-lg" width={32} height={32} />
-            <span className="text-[17px] font-bold tracking-[-0.01em] leading-none text-neutral-950">
-              Miro
-            </span>
-          </a>
-          <div className="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
-            <a
-              href="#features"
-              className="text-[15px] font-medium text-neutral-900 transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 rounded"
-            >
-              Features
+            <img src="/pfp.png" alt="" className="mi-footer-img h-8 w-8 rounded-lg" width={32} height={32} />
+            <span className="text-[17px] leading-none font-bold tracking-[-0.01em] text-neutral-950">Miro</span>
+          </Link>
+          <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
+            <a href="/install" onClick={(event) => goSection(event, "install", "/install")} className="rounded text-[14px] font-medium text-neutral-900 transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2">
+              Install
             </a>
-            <a
-              href="#install"
-              className="text-[15px] font-medium text-neutral-900 transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 rounded"
-            >
-              How to install
-            </a>
-            <a
-              href="#faq"
-              className="text-[15px] font-medium text-neutral-900 transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 rounded"
-            >
+            <a href="/faq" onClick={(event) => goSection(event, "faq", "/faq")} className="rounded text-[14px] font-medium text-neutral-900 transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2">
               FAQ
             </a>
           </div>
-          <div className="flex items-center shrink-0">
-            <a
-              href="https://github.com/Soumyaranjan-p/Miro2/releases"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 h-9 px-4 sm:px-5 rounded-full bg-black text-white text-[14px] font-medium transition-colors hover:bg-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
-              </svg>
-              Get Miro
-            </a>
-          </div>
+          <a
+            href={RELEASES}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mi-btn mi-icon-start inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-black text-[14px] font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 sm:mi-icon-start"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+              <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
+            </svg>
+            Get Miro
+          </a>
         </nav>
       </header>
 
-      {/* Hero — a live Windows 11 desktop running Miro in the browser */}
-      <section className="flex flex-col items-center px-6 py-12 max-w-[1200px] mx-auto w-full gap-10">
-        <h1 className="text-center max-w-[700px] text-[clamp(28px,5vw,48px)] font-semibold" style={{ color: "var(--text-primary)", letterSpacing: "-0.02em", lineHeight: "1.1" }}>
-          A living notch for Windows.
+      {/* Hero */}
+      <section className="mx-auto flex w-full max-w-[848px] flex-col items-center px-6 pt-10 pb-4">
+        <span
+          className="mi-beam-badge mb-5 text-[12px] font-semibold tracking-[0.04em]"
+          role="note"
+          aria-label="For Windows 10 and Windows 11"
+          style={{ color: "var(--text-primary)" }}
+        >
+          <span className="mi-beam-badge-inner">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+              <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
+            </svg>
+            For Windows 10 &amp; 11
+          </span>
+        </span>
+
+        <h1
+          className="w-full max-w-[800px] text-center text-[clamp(20px,3.4vw,30px)] leading-[1.15] font-semibold text-balance sm:whitespace-nowrap"
+          style={{ color: "var(--text-primary)", letterSpacing: "-0.02em" }}
+        >
+          Your music, timer, water, tasks and AI use. One strip.
         </h1>
+        <p className="mt-4 w-full max-w-[800px] text-center text-[16px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          Miro sits at the top of your Windows screen.<br className="hidden sm:block" /> Touch the top edge and it opens. Move away and it closes.
+        </p>
 
-        <MiroHero />
+        <div id="demo" className="mt-8 w-full scroll-mt-20">
+          <div className="mi-shots"><MiroHero /></div>
+        </div>
 
-        <div className="text-center max-w-[600px]">
-          <p className="text-[12px] mb-6 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            Music, focus timer, tasks, and AI usage in one notch at the top of your screen.
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+          <PixelShatterButton href={RELEASES} label="Download for Windows" external />
+          <a
+            href="/how"
+            onClick={(event) => goSection(event, "how", "/how")}
+            className="mi-surface mi-btn mi-icon-end inline-flex items-center justify-center gap-2 rounded-full py-3 text-[15px] font-medium bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+            style={{ color: "var(--text-primary)" }}
+          >
+            How it works
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+              <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
+            </svg>
+          </a>
+        </div>
+      
+
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-20 px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <SectionHead index="01" title="How it works" lead="The strip opens on hover and closes on its own. You rarely need to touch it." />
+        <dl>
+          {BEHAVIOUR.map(([term, detail]) => (
+            <div key={term} className="grid gap-1 py-5 sm:grid-cols-[180px_1fr] sm:gap-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+              <dt className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>{term}</dt>
+              <dd className="max-w-[560px] text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* Install */}
+      <section id="install" className="mx-auto w-full max-w-[848px] scroll-mt-20 px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <SectionHead index="02" title="Install" lead="Four steps. No account at any of them." />
+        <ol>
+          {INSTALL_STEPS.map((step, i) => (
+            <li key={step.title} className="grid gap-1 py-5 sm:grid-cols-[56px_180px_1fr] sm:gap-4" style={{ borderTop: "1px solid var(--hairline)" }}>
+              <span className="text-[22px] leading-none font-semibold" style={{ color: "var(--text-tertiary)" }} aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3 className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>{step.title}</h3>
+              <div className="max-w-[520px]">
+                <p className="text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{step.detail}</p>
+                {step.note ? (
+                  <p className="mi-surface mt-3 rounded-[14px] bg-white px-4 py-2.5 text-[13px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    {step.note}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Privacy */}
+      <section className="mx-auto w-full max-w-[848px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <SectionHead index="03" title="Privacy" lead="Your data stays in files on your PC. Miro has no server for it." />
+        <div className="space-y-4 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          <p>
+            There is no account, no cloud copy and no tracking. Your tasks, your water log, your
+            focus timer and your Day Sheet log sit in files on your PC.
           </p>
-          <div className="flex gap-3 justify-center mb-4 flex-wrap">
-            <PixelShatterButton
-              href="https://github.com/Soumyaranjan-p/Miro2/releases"
-              label="Download for Windows"
-              external
-            />
-            <a
-              href="https://github.com/Soumyaranjan-p/Miro2/blob/main/README.md"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center px-6 py-3 rounded-md text-[12px] font-[450] transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2"
-              style={{ background: "var(--surface-raised)", color: "var(--text-primary)", border: "1px solid var(--hairline)" }}
-            >
-              Read the docs
-            </a>
-          </div>
-          <p className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-            Windows 10 and 11. No account.
+          <p>
+            AI usage comes from files that Claude Code, Codex, Devin, OpenCode and Zcode already
+            save on your PC. Miro keeps token totals only. It never reads or keeps your prompts.
+          </p>
+          <p>
+            Lyrics are the one feature that uses the network. Miro sends the song title and artist
+            to LRCLIB and caches the result for that run. If you never press the captions button,
+            Miro sends nothing.
           </p>
         </div>
       </section>
 
-      {/* Why Section */}
-      <section className="px-6 py-16 max-w-[800px] mx-auto w-full" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <h2 className="text-[clamp(20px,3vw,28px)] font-semibold mb-3" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>
-          Why Miro
-        </h2>
-        <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          Your music, timer, and tasks sit in different windows. Miro puts them in one place.
-        </p>
-      </section>
-
-      {/* Pages Section */}
-      <section id="features" className="px-6 py-16 max-w-[800px] mx-auto w-full" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <h2 className="text-[clamp(20px,3vw,28px)] font-semibold mb-3" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>
-          Pages
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Now Playing</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>System media with artwork, transport controls, synced lyrics from LRCLIB, and a scrubber.</p>
-          </div>
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Widgets</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Focus timer state, water progress, next task, and a month calendar at a glance.</p>
-          </div>
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>AI Usage</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Local token usage for Claude Code, Codex, Devin, opencode, and Zcode as fuel gauges.</p>
-          </div>
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Focus</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Pomodoro-style timer with presets, auto-breaks, and completion notifications.</p>
-          </div>
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Water</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Set a daily goal, tap glasses to pour, and track your intake through the day.</p>
-          </div>
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Layouts</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Arrange open windows with eight tiling layouts and restore original positions.</p>
-          </div>
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>To-do</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>One-line tasks with add, complete, delete, and rename in place.</p>
-          </div>
-          <div className="rounded-[10px] px-4 py-4" style={{ background: "var(--surface-raised)", border: "1px solid var(--hairline)" }}>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Settings</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Hide-in-fullscreen, auto-hide speed, which AI-usage providers appear, and the end-of-day Day Sheet card.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Behavior Section */}
-      <section className="px-6 py-16 max-w-[800px] mx-auto w-full" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <h2 className="text-[clamp(20px,3vw,28px)] font-semibold mb-3" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>
-          Behavior
-        </h2>
-        <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          The notch hides in fullscreen, stays open while you type, and shows short charger, Bluetooth, Wi-Fi, and volume cards as events happen. Once a day it raises a Day Sheet card summarizing focus time, water, tasks, Claude tokens, and tracks played against their 7-day averages. Press Ctrl+Alt+Shift+N to hide or restore it.
-        </p>
-      </section>
-
-      {/* Privacy Section */}
-      <section className="px-6 py-16 max-w-[800px] mx-auto w-full" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <h2 className="text-[clamp(20px,3vw,28px)] font-semibold mb-3" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>
-          Privacy
-        </h2>
-        <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          No account, no cloud, no tracking. Your data stays on your PC. Lyrics come from LRCLIB over the network.
-        </p>
-      </section>
-
-      {/* FAQ Section */}
-      <section id="faq" className="px-6 py-16 max-w-[800px] mx-auto w-full" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <h2 className="text-[clamp(20px,3vw,28px)] font-semibold mb-3" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>
-          FAQ
-        </h2>
-        <div className="mt-6 flex flex-col gap-6">
-          <div>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Which versions of Windows does Miro support?</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Windows 10 and 11. No account needed.</p>
-          </div>
-          <div>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>Do I need an account?</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>No account, no cloud, no tracking. Your data stays on your PC. Lyrics come from LRCLIB over the network.</p>
-          </div>
-          <div>
-            <h3 className="text-[15px] font-semibold mb-2" style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}>How do I hide or bring back the notch?</h3>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>Press Ctrl+Alt+Shift+N to hide or restore it. The notch also hides in fullscreen and stays open while you type.</p>
-          </div>
+      {/* FAQ */}
+      <section id="faq" className="mx-auto w-full max-w-[848px] scroll-mt-20 px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <SectionHead index="04" title="FAQ" />
+        <div>
+          {FAQ.map(([question, answer], i) => (
+            <details key={question} className="group mi-faq-row" style={{ borderTop: "1px solid var(--hairline)" }} open={i === 0 ? true : undefined}>
+              <summary
+                className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {question}
+                <span aria-hidden="true" className="faq-plus shrink-0 text-[20px] leading-none font-normal transition-transform duration-200 group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="max-w-[620px] pb-6 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                {answer}
+              </p>
+            </details>
+          ))}
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="mt-auto px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <div className="max-w-[1200px] mx-auto flex justify-between items-center flex-col sm:flex-row gap-4">
-          <div className="flex items-center gap-2">
-            <img src="/pfp.png" alt="Miro logo" className="w-6 h-6 rounded-md" width={24} height={24} />
-            <span className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>Miro</span>
-          </div>
-          <div className="flex gap-4">
-            <a
-              href="https://x.com/Soumyaranjan_p"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[12px] transition-colors hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 rounded"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              X
-            </a>
-            <a
-              href="https://github.com/Soumyaranjan-p/Miro2"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[12px] transition-colors hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 rounded"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              GitHub
-            </a>
+      <footer className="mt-auto px-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <div className="mx-auto w-full max-w-[800px] py-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <p className="text-[12px] leading-snug" style={{ color: "var(--text-tertiary)" }}>
+              © 2026 Miro. All rights reserved.
+            </p>
+            <p className="text-[13px] leading-snug" style={{ color: "var(--text-tertiary)" }}>
+              Created by{" "}
+              <a
+                href="https://x.com/saroz_ai"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Created by Jinn on X"
+                className="mi-x rounded-[4px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-black/50 focus-visible:ring-offset-2"
+              >
+                Jinn
+              </a>
+            </p>
           </div>
         </div>
       </footer>

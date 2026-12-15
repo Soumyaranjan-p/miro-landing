@@ -5,18 +5,24 @@
      --ink / --paper are kept for the dark notch demo, which overrides
      the text/surface tokens locally to light-on-dark values. */
   --ink: rgb(9, 10, 12);
-  --paper: rgb(244, 242, 236);
+  --paper: rgb(247, 247, 245);
   --accent: rgb(199, 242, 132);
   --text-primary: rgba(9, 10, 12, 0.92);
-  --text-secondary: rgba(9, 10, 12, 0.68);
-  --text-tertiary: rgba(9, 10, 12, 0.55);
+  --text-secondary: rgba(9, 10, 12, 0.72);
+  --text-tertiary: rgba(9, 10, 12, 0.56);
   --text-on-light: rgb(12, 13, 15);
-  --surface-raised: rgba(255, 255, 255, 0.55);
-  --hairline: rgba(9, 10, 12, 0.1);
+  --surface-raised: rgb(255, 255, 255);
+  --hairline: rgba(9, 10, 12, 0.12);
+  --hairline-strong: rgba(9, 10, 12, 0.24);
+  --shadow-border: 0px 0px 0px 1px oklch(0 0 0 / 0.06), 0px 1px 2px -1px oklch(0 0 0 / 0.06), 0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --shadow-border-hover: 0px 0px 0px 1px oklch(0 0 0 / 0.08), 0px 1px 2px -1px oklch(0 0 0 / 0.08), 0px 2px 4px 0px oklch(0 0 0 / 0.06);
+  --image-outline: oklch(0 0 0 / 0.1);
 }
 
 body {
-  background: linear-gradient(115deg, rgb(255, 255, 255), rgb(212, 223, 237));
+  /* Flat paper background. The desktop demo inside MiroHero carries its
+     own blue wallpaper, which is the single colour field on the page. */
+  background: var(--paper);
   color: var(--text-primary);
   /* SF Pro first where available (Apple devices); Inter (loaded via
      next/font) is the fallback everywhere else, e.g. Windows. */
@@ -34,6 +40,146 @@ select {
   font-family: inherit;
 }
 
+/* FAQ disclosure marker: hide the native triangle in every browser. */
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::marker {
+  content: "";
+}
+
+/* Stageshow pass: one figure language for every shot. The stage IS the
+   shot (skill rule: never a stage boxed in another ground). Hero and
+   feature shots share one rule, one corner shape and one shadow. The
+   wallpaper inside the desktop is the colour field; the page ground
+   stays flat paper. */
+.mi-shots {
+  --ss-shadow-hero: 0 24px 64px rgba(9, 10, 12, 0.18), 0 2px 8px rgba(9, 10, 12, 0.08);
+}
+.mi-shot {
+  box-shadow: var(--ss-shadow-hero);
+}
+.mi-shot__cap {
+  color: var(--text-secondary);
+}
+
+/* Button motion. Short ease-out on transform and opacity only.
+   Press scales down a touch. Hover lifts. Reduced motion stops it. */
+.mi-btn {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease-out, background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out;
+  will-change: transform;
+}
+@media (hover: hover) {
+  .mi-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.85;
+  }
+}
+.mi-btn:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 80ms;
+}
+
+/* Optical inset: the icon side carries 2px less padding than the text side,
+   so equal padding does not push the icon visually outward. */
+.mi-icon-start {
+  padding-inline-start: 14px;
+  padding-inline-end: 16px;
+}
+.mi-icon-end {
+  padding-inline-start: 16px;
+  padding-inline-end: 14px;
+}
+/* Border beam badge: a dark segment of light travels around the pill's
+   1px ring. On a white pill a light beam would vanish, so the beam is
+   near-black with soft falloff at both ends, over a faint hairline ring.
+   The rotating layer is an oversized square clipped by the pill radius;
+   only the 1px padding ring shows. */
+.mi-beam-badge {
+  position: relative;
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 1px;
+  overflow: hidden;
+  background: rgba(9, 10, 12, 0.14);
+  box-shadow: var(--shadow-border);
+}
+.mi-beam-badge::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(9, 10, 12, 0.12) 28deg,
+    rgba(9, 10, 12, 0.9) 52deg,
+    rgba(9, 10, 12, 0.12) 76deg,
+    transparent 104deg,
+    transparent 360deg
+  );
+  animation: mi-beam-rotate 4s linear infinite;
+}
+@keyframes mi-beam-rotate {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+.mi-beam-badge-inner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: #fff;
+  padding: 6px 12px 6px 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mi-beam-badge::before {
+    animation: none;
+  }
+}
+
+/* Footer credit link: quiet inline text. No pill, no lift, no black
+   background on hover — it just darkens a touch and the underline
+   firms up, so it reads as a link without shouting. */
+.mi-x {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 3px;
+  transition: color 150ms ease-out, text-decoration-color 150ms ease-out;
+}
+@media (hover: hover) {
+  .mi-x:hover {
+    color: var(--text-primary);
+    text-decoration-color: rgba(9, 10, 12, 0.45);
+  }
+}
+
+.mi-chip {
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  transition-property: box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+@media (hover: hover) {
+  .mi-chip:hover {
+    box-shadow: var(--shadow-border-hover);
+  }
+}
+
+.mi-shots .mi-shot {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+.mi-faq-row {
+  overscroll-behavior: contain;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -44,3 +190,43 @@ select {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Footer profile card: elevation from shadow, not from a depth border.
+   The transparent border stays so forced-colors mode still draws an edge
+   when every box-shadow is removed. */
+.mi-surface {
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  transition-property: box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+@media (hover: hover) {
+  .mi-surface:hover {
+    box-shadow: var(--shadow-border-hover);
+  }
+}
+
+.mi-footer-card {
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  transition-property: box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+@media (hover: hover) {
+  .mi-footer-card:hover {
+    box-shadow: var(--shadow-border-hover);
+  }
+}
+.mi-footer-img {
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+}
+
+.mi-btn,
+.mi-x,
+.mi-footer-card {
+  -webkit-tap-highlight-color: transparent;
+}
+

@@ -550,8 +550,10 @@
   );
 }
 
-.island-track-title[data-marquee="true"]:hover .island-title-track {
-  animation-play-state: paused;
+@media (hover: hover) {
+  .island-track-title[data-marquee="true"]:hover .island-title-track {
+    animation-play-state: paused;
+  }
 }
 
 /* Transform only, linear, continuous: never an oscillation. */
@@ -2674,63 +2676,99 @@
   outline-offset: 2px;
 }
 
-.daysheet-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.daysheet-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 22px;
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 220ms var(--ease-out-quint),
-    transform 220ms var(--ease-out-quint);
-}
-
-/* Rows arrive a beat apart (delay set inline, 40ms per row), the same
-   stagger language as the island rows. It never blocks the dismiss key. */
-@starting-style {
-  .daysheet-row {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-/* The well is a scanning aid: the eye finds a metric by its glyph
-   before reading its label. Same 22px well as the transient cards. */
-.daysheet-iconwell {
-  width: 22px;
-  height: 22px;
-  flex: none;
+/* The day leads with one result: focus time at the Display step, with its
+   average opposite the label and the round count opposite the number.
+   The glyphs are gone: each metric's label already names it, and six dim
+   icons at 12px only added texture between the eye and the numbers. */
+.daysheet-lead {
   display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: var(--i-surface);
-  color: var(--i-dim);
-}
-
-.daysheet-label {
-  color: var(--i-dim);
-}
-
-.daysheet-values {
-  margin-left: auto;
-  display: flex;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label avg"
+    "hero rounds";
   align-items: baseline;
-  gap: var(--space-2);
+  column-gap: var(--space-3);
+  row-gap: 4px;
 }
 
-.daysheet-value {
+.daysheet-lead-label {
+  grid-area: label;
+  color: var(--i-dim);
+}
+
+.daysheet-lead-avg {
+  grid-area: avg;
+  justify-self: end;
+  color: var(--i-dim);
+  white-space: nowrap;
+}
+
+.daysheet-hero {
+  grid-area: hero;
   color: var(--i-text);
 }
 
-.daysheet-average {
+.daysheet-rounds {
+  grid-area: rounds;
+  justify-self: end;
   color: var(--i-dim);
+  white-space: nowrap;
+}
+
+/* Four context metrics in one ledger: the metric names head the columns,
+   the day's row sits above its average. One alignment replaces four
+   boxes, and "average" is written once as a row label rather than five
+   times inside the numbers. */
+.daysheet-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.daysheet-table th,
+.daysheet-table td {
+  padding: 0 8px 0 0;
+  text-align: right;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.daysheet-table th:last-child,
+.daysheet-table td:last-child {
+  padding-right: 0;
+}
+
+.daysheet-table thead th {
+  padding-bottom: 6px;
+}
+
+.daysheet-col-head,
+.daysheet-row-head {
+  color: var(--i-dim);
+}
+
+.daysheet-table tbody th {
+  width: 34px;
+  text-align: left;
+}
+
+.daysheet-cell-value {
+  padding-bottom: 3px;
+  color: var(--i-text);
+}
+
+.daysheet-cell-avg {
+  color: var(--i-dim);
+}
+
+.daysheet-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .daysheet-footer {
@@ -2825,7 +2863,37 @@
   transition-duration: 180ms, 160ms;
 }
 
+/* The card is an event, so the eye lands in reading order: icon, copy,
+   figure. One 40ms step each, all inside the card's own 260ms entrance. */
+.transient-well,
+.transient-copy,
+.transient-reading {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 180ms var(--ease-out-quint),
+    transform 220ms var(--ease-out-quint);
+}
+
+.transient-copy {
+  transition-delay: 40ms;
+}
+
+.transient-reading {
+  transition-delay: 80ms;
+}
+
+@starting-style {
+  .transient:not([data-leaving]) .transient-well,
+  .transient:not([data-leaving]) .transient-copy,
+  .transient:not([data-leaving]) .transient-reading {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
 .transient-well {
+  position: relative;
   display: grid;
   place-items: center;
   width: 22px;
@@ -2842,6 +2910,29 @@
   height: 12px;
 }
 
+/* Connect only: one ring leaves the well as the device joins. A handshake
+   happens once, so the ring runs once and never loops; a disconnect gets no
+   motion, because it is information, not a moment. */
+.transient-ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgb(var(--accent) / 0.5);
+  pointer-events: none;
+  animation: transient-ping 640ms var(--ease-out-quint) 60ms backwards;
+}
+
+@keyframes transient-ping {
+  from {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
 /* A disconnect is information, not celebration: the same card, quiet wells. */
 .transient-card[data-muted] .transient-well {
   background: rgb(var(--paper) / 0.08);
@@ -2851,6 +2942,14 @@
 .transient-copy {
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.transient-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -2862,39 +2961,77 @@
 }
 
 .transient-sub {
+  flex: none;
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
-.transient-batt {
-  width: 52px;
-  height: 4px;
-  flex: none;
-  border-radius: 2px;
-  background: rgb(var(--paper) / 0.14);
+/* The level meter under the copy: its width is the card's, and its height
+   folds with the pill (below) by margin and max-height, never by display,
+   so reopening the notch does not restart its fill. An unknown level
+   mounts no meter at all. */
+.transient-meter {
+  display: block;
+  max-height: 12px;
   overflow: hidden;
+  transition:
+    max-height 140ms var(--ease-cocoa),
+    margin-top 140ms var(--ease-cocoa),
+    opacity 120ms var(--ease-fade);
 }
 
-.transient-batt-fill {
+.transient-meter-fill {
+  display: block;
+  width: 132px;
+  max-width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--paper) / 0.14);
+}
+
+.transient-meter-fill::before {
+  content: "";
   display: block;
   height: 100%;
+  width: var(--level, 0%);
   border-radius: 2px;
   background: rgb(var(--accent));
   /* The level climbs in from empty as the card mounts; a one-shot reveal. */
-  animation: transient-batt-rise 700ms var(--ease-out-quint);
+  animation: transient-meter-rise 700ms var(--ease-out-quint);
 }
 
-@keyframes transient-batt-rise {
+@keyframes transient-meter-rise {
   from {
     width: 0;
   }
 }
 
-/* Collapsed, the card condenses to one quiet line inside the 152×30 pill:
-   the well keeps the state, so the meta dot stands down with the sub-line. */
-.transient[data-phase="collapsed"] .transient-sub,
-.transient[data-phase="collapsed"] .transient-batt {
-  display: none;
+/* The figure is the card's one focal point, as on the volume HUD: it rolls
+   from empty to the real level, tabular. A wide figure keeps a fixed slot
+   so the meter never jumps as digits roll. */
+.transient-reading {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 44px;
+  color: var(--text-primary);
+}
+
+/* Collapsed, the card condenses to one quiet line inside the pill: the well
+   keeps the state and the figure keeps the level, so the sub-words fold
+   away and the meter's height closes like a drawer. Nothing here uses
+   display: hiding and showing the meter would restart the count and the
+   fill, so the level would climb again every time the notch reopened. */
+.transient[data-phase="collapsed"] .transient-sub {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.transient[data-phase="collapsed"] .transient-meter {
+  max-height: 0;
+  margin-top: calc(var(--space-1) * -1);
+  opacity: 0;
 }
 
 .transient[data-phase="collapsed"] .transient-card {
@@ -2906,6 +3043,16 @@
   line-height: 1.2;
   letter-spacing: var(--type-label-tracking);
   font-weight: var(--type-label-weight);
+}
+
+.transient[data-phase="collapsed"] .transient-reading {
+  min-width: 44px;
+}
+
+.transient[data-phase="collapsed"] .transient-well,
+.transient[data-phase="collapsed"] .transient-copy,
+.transient[data-phase="collapsed"] .transient-reading {
+  transition-delay: 0s;
 }
 
 /* -------------------------------------------------------------- tabs */
@@ -3054,6 +3201,7 @@
      area. If a larger font metric ever pushes them over, the page scrolls
      instead of clipping an agent off the bottom edge. */
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 0.18) transparent;
 }
@@ -3401,7 +3549,8 @@
     transform: none;
   }
 
-  .transient-batt-fill {
+  .transient-meter-fill::before,
+  .transient-ping {
     animation-duration: 0.01ms;
   }
 

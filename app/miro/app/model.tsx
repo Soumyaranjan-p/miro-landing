@@ -13,6 +13,7 @@ import {
 
 import {
   createMockSnapshot,
+  driftSystemState,
   mockBluetoothState,
   mockPowerState,
   mockSystemState,
@@ -24,14 +25,16 @@ import type {
   DaySheetSettings,
   DaySheetState,
   FocusState,
+  LyricsState,
   MediaState,
   NotchPhase,
   PageId,
   PowerState,
+  ShelfItem,
   SystemState,
   WifiState,
 } from "../ipc/types";
-import { subscribeNotchPrefs } from "../ipc/client";
+import { simulateAIUsage, subscribeNotchPrefs } from "../ipc/client";
 import { chime } from "./chime";
 import {
   initialSimWindows,
@@ -56,6 +59,8 @@ interface SimTrack {
   album: string;
   durationMs: number;
   startMs: number;
+  /** Artwork gradient hue for the simulated cover. */
+  hue: number;
   lines: Array<{ atMs: number; text: string }>;
 }
 
@@ -66,6 +71,7 @@ const TRACKS: SimTrack[] = [
     album: "Soft Static",
     durationMs: 228_000,
     startMs: 72_400,
+    hue: 212,
     lines: [
       { atMs: 0, text: "Hold the door, the light is low" },
       { atMs: 14_000, text: "Every window learns the cold" },
@@ -83,6 +89,7 @@ const TRACKS: SimTrack[] = [
     album: "Low Season",
     durationMs: 196_000,
     startMs: 0,
+    hue: 158,
     lines: [
       { atMs: 0, text: "Fold the cold into a square" },
       { atMs: 18_000, text: "Paper weather, thin air" },
@@ -100,6 +107,7 @@ const TRACKS: SimTrack[] = [
     album: "Signal Bloom",
     durationMs: 243_000,
     startMs: 0,
+    hue: 282,
     lines: [
       { atMs: 0, text: "Low orbit over the harbour" },
       { atMs: 22_000, text: "The water keeps our hours" },
@@ -111,7 +119,33 @@ const TRACKS: SimTrack[] = [
       { atMs: 154_000, text: "Until the sky lets go" },
     ],
   },
+  {
+    // A live stream: no duration, so the player shows its Live pill
+    // instead of a scrubber, and lyrics have nothing to sync to.
+    title: "Night Air Radio",
+    artist: "Miro FM",
+    album: "Live",
+    durationMs: 0,
+    startMs: 0,
+    hue: 24,
+    lines: [],
+  },
 ];
+
+/** Simulated cover art: a gradient tile with the title's initial. */
+function artworkFor(track: SimTrack): string {
+  const initial = track.title.charAt(0).toUpperCase();
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="hsl(${track.hue} 72% 58%)"/>` +
+    `<stop offset="1" stop-color="hsl(${track.hue + 45} 72% 36%)"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="160" height="160" fill="url(#g)"/>` +
+    `<text x="80" y="104" font-size="76" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">${initial}</text>` +
+    `</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
 
 function trackMedia(index: number, positionMs: number, playing: boolean): MediaState {
   const track = TRACKS[index];
@@ -123,7 +157,26 @@ function trackMedia(index: number, positionMs: number, playing: boolean): MediaS
     durationMs: track.durationMs,
     positionMs,
     playing,
-    artworkUrl: null,
+    artworkUrl: artworkFor(track),
+  };
+}
+
+/** The active lyric line for a playback position (last line started). */
+function lyricsIndex(lines: SimTrack["lines"], positionMs: number): number {
+  let index = 0;
+  lines.forEach((line, i) => {
+    if (positionMs >= line.atMs) index = i;
+  });
+  return index;
+}
+
+function lyricsFor(track: SimTrack, positionMs = 0): LyricsState {
+  return {
+    trackKey: `${track.artist.toLowerCase()}:${track.title.toLowerCase()}`,
+    // A live stream has no synced lyrics to fetch.
+    status: track.durationMs <= 0 ? "error" : "ready",
+    activeIndex: lyricsIndex(track.lines, positionMs),
+    lines: track.lines,
   };
 }
 
@@ -192,6 +245,17 @@ interface NotchModel {
   clearShelf: () => void;
   openShelfItem: (path: string, reveal?: boolean) => void;
   setTyping: (active: boolean) => void;
+  /** Landing-only: files dropped on the demo notch land on the shelf. */
+  shelfAdd: (
+    items: Array<{
+      name: string;
+      path: string;
+      kind: ShelfItem["kind"];
+      sizeBytes?: number | null;
+      note?: string | null;
+    }>,
+  ) => void;
+  setDragActive: (active: boolean) => void;
 }
 
 /** Landing-only simulation surface: desktop windows + simulated OS events. */
@@ -210,11 +274,14 @@ export interface SimExtras {
   applySimLayout: (
     rects: NormRect[],
     gap: number,
-  ) => { moved: number; unfit: string[] };
+  ) => { moved: number; unfit: string[]; found: number };
   restoreSimLayout: () => number;
   toggleCharging: () => void;
   toggleBluetooth: () => void;
   toggleWifi: () => void;
+  /** Landing-only: cycle the simulated player (pause / next track) and spend AI tokens. */
+  cycleMusic: () => void;
+  useAITokens: () => void;
   wifiAnnounce: boolean;
   /** Live Settings → Auto-hide delay, read by the notch leave machine. */
   autoHideDelayMs: number;
@@ -266,9 +333,15 @@ const SHEET_SETTINGS: DaySheetSettings = { enabled: true, cutoffHour: 4, showTim
 export function NotchProvider({ children }: { children: ReactNode }) {
   // Lazy init is safe here: MiroHero only mounts this subtree after
   // hydration, so the mock snapshot's Date.now() base is client-only.
-  const [snapshot, setSnapshot] = useState<AppSnapshot | null>(() =>
-    createMockSnapshot(),
-  );
+  const [snapshot, setSnapshot] = useState<AppSnapshot | null>(() => {
+    const mock = createMockSnapshot();
+    // Landing demo only: the real app's default order excludes System,
+    // but the demo enables it (before Settings) so every page is
+    // reachable and visible here.
+    const pagesOrder = [...mock.notch.pagesOrder];
+    pagesOrder.splice(pagesOrder.indexOf("settings"), 0, "system");
+    return { ...mock, notch: { ...mock.notch, pagesOrder } };
+  });
   const [phase, setPhase] = useState<NotchPhase>("sliver");
   const [typingActive, setTypingActive] = useState(false);
   const [power, setPower] = useState<PowerState>(() => mockPowerState());
@@ -283,8 +356,16 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     settings: { ...SHEET_SETTINGS },
     card: null,
   });
-  const [simWindows, setSimWindows] = useState<SimWindow[]>(() => initialSimWindows());
-  const [activeWindowId, setActiveWindowId] = useState<string | null>("edge");
+  // The simulated desktop's windows, so the Layouts page tiles real
+  // (simulated) windows instead of opening on "No windows found".
+  const [simWindows, setSimWindows] = useState<SimWindow[]>(() =>
+    initialSimWindows(),
+  );
+  const [dragActive, setDragActive] = useState(false);
+  const [systemState, setSystemState] = useState<SystemState>(() =>
+    mockSystemState(),
+  );
+  const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const [autoHideDelayMs, setAutoHideDelayMs] = useState(800);
 
   const clock = useMinuteClock();
@@ -323,6 +404,14 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(timer);
   }, []);
 
+  /* System stats drift every 2s, like the real machine's sampler. */
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSystemState((current) => driftSystemState(current));
+    }, 2_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const focusRunning = snapshot?.focus.running ?? false;
   const now = useCountdownBeat(focusRunning);
 
@@ -352,15 +441,20 @@ export function NotchProvider({ children }: { children: ReactNode }) {
             return {
               ...current,
               media: trackMedia(trackIndexRef.current, 0, true),
-              lyrics: {
-                trackKey: `${track.artist.toLowerCase()}:${track.title.toLowerCase()}`,
-                status: "ready",
-                activeIndex: 0,
-                lines: track.lines,
-              },
+              lyrics: lyricsFor(track, 0),
             };
           }
-          return { ...current, media: { ...media, positionMs } };
+          return {
+            ...current,
+            media: { ...media, positionMs },
+            // The synced line follows the playhead every second.
+            lyrics: current.lyrics
+              ? {
+                  ...current.lyrics,
+                  activeIndex: lyricsIndex(current.lyrics.lines, positionMs),
+                }
+              : current.lyrics,
+          };
         }),
       );
     }, 1000);
@@ -441,7 +535,9 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     setPhase("sliver");
   }, [typingActive]);
 
-  /* Ctrl+Alt+Shift+N — the real app's hide/restore escape hatch. */
+  /* Ctrl+Alt+Shift+N hides or restores the strip. The landing page also
+     listens for "miro:try-page" (the Try it buttons under the demo), which
+     opens the strip on the requested page. */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
@@ -454,21 +550,30 @@ export function NotchProvider({ children }: { children: ReactNode }) {
         setPhase((current) => (current === "hidden" ? "sliver" : "hidden"));
       }
     };
+    const onTryPage = (event: Event) => {
+      const page = (event as CustomEvent<PageId>).detail;
+      if (page) expandNotch(page);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    window.addEventListener("miro:try-page", onTryPage);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("miro:try-page", onTryPage);
+    };
+  }, [expandNotch]);
 
-  /* A fresh expansion always opens on Focus (README § behaviour), unless
-     the caller asked for a specific page (Start tile → Miro Settings). The
-     strip's local page is reset by syncing the snapshot page, as the real
-     app's Rust machine does on every rise. */
+  /* A fresh expansion always opens on Music, first in the page order,
+     unless the caller asked for a specific page or Music is hidden —
+     matching Miro2's current model. */
   const prevPhaseRef = useRef<NotchPhase | null>(null);
   useEffect(() => {
     const prev = prevPhaseRef.current;
     prevPhaseRef.current = phase;
     if (!snapshot) return;
     if (prev !== null && prev !== "expanded" && phase === "expanded") {
-      const target = pendingPageRef.current ?? "focus";
+      const musicHidden = snapshot.notch.pagesHidden.includes("music");
+      const target =
+        pendingPageRef.current ?? (musicHidden ? "focus" : "music");
       pendingPageRef.current = null;
       setPage(target);
     }
@@ -482,12 +587,7 @@ export function NotchProvider({ children }: { children: ReactNode }) {
       patchSnapshot((current) => ({
         ...current,
         media: trackMedia(index, 0, current.media?.playing ?? false),
-        lyrics: {
-          trackKey: `${track.artist.toLowerCase()}:${track.title.toLowerCase()}`,
-          status: "ready",
-          activeIndex: 0,
-          lines: track.lines,
-        },
+        lyrics: lyricsFor(track, 0),
       })),
     );
   }, []);
@@ -508,12 +608,19 @@ export function NotchProvider({ children }: { children: ReactNode }) {
       patchSnapshot((current) => {
         const media = current.media;
         if (!media) return current;
+        const positionMs = Math.min(
+          media.durationMs,
+          Math.max(0, targetMs),
+        );
         return {
           ...current,
-          media: {
-            ...media,
-            positionMs: Math.min(media.durationMs, Math.max(0, targetMs)),
-          },
+          media: { ...media, positionMs },
+          lyrics: current.lyrics
+            ? {
+                ...current.lyrics,
+                activeIndex: lyricsIndex(current.lyrics.lines, positionMs),
+              }
+            : current.lyrics,
         };
       }),
     );
@@ -764,7 +871,44 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     setSnapshot(patchSnapshot((current) => ({ ...current, shelf: [] })));
   }, []);
 
-  const openShelfItem = useCallback(() => {}, []);
+  /** Landing demo: files dropped on the notch land on the shelf. */
+  const shelfAdd = useCallback(
+    (
+      items: Array<{
+        name: string;
+        path: string;
+        kind: ShelfItem["kind"];
+        sizeBytes?: number | null;
+        note?: string | null;
+      }>,
+    ) => {
+      if (items.length === 0) return;
+      const stamp = Date.now();
+      const added: ShelfItem[] = items.map((item, index) => ({
+        id: `drop-${stamp}-${index}`,
+        path: item.path,
+        name: item.name,
+        isDir: item.kind === "dir",
+        sizeBytes: item.sizeBytes ?? null,
+        addedAt: stamp,
+        exists: true,
+        kind: item.kind,
+        note: item.note ?? null,
+      }));
+      setSnapshot(
+        patchSnapshot((current) => ({
+          ...current,
+          shelf: [...current.shelf, ...added],
+        })),
+      );
+    },
+    [],
+  );
+
+  // A browser tab cannot open local paths; mirror the Miro2 preview stub.
+  const openShelfItem = useCallback((path: string, reveal?: boolean) => {
+    console.info(reveal ? "Reveal in Explorer:" : "Open:", path);
+  }, []);
 
   const setTyping = useCallback((active: boolean) => {
     setTypingActive(active);
@@ -791,6 +935,28 @@ export function NotchProvider({ children }: { children: ReactNode }) {
         ? { connected: false, ssid: null }
         : { connected: true, ssid: "Miro Home 5G" },
     );
+  }, []);
+
+  const cycleMusic = useCallback(() => {
+    setSnapshot(
+      patchSnapshot((current) => {
+        const media = current.media;
+        if (!media) return current;
+        if (media.playing) return { ...current, media: { ...media, playing: false } };
+        trackIndexRef.current = (trackIndexRef.current + 1) % TRACKS.length;
+        trackInstanceRef.current += 1;
+        const track = TRACKS[trackIndexRef.current];
+        return {
+          ...current,
+          media: trackMedia(trackIndexRef.current, 0, true),
+          lyrics: lyricsFor(track, 0),
+        };
+      }),
+    );
+  }, []);
+
+  const useAITokens = useCallback(() => {
+    simulateAIUsage();
   }, []);
 
   const toggleAirplane = useCallback(() => {
@@ -946,7 +1112,11 @@ export function NotchProvider({ children }: { children: ReactNode }) {
         }),
       );
       if (result.tiledIds[0]) setActiveWindowId(result.tiledIds[0]);
-      return { moved: result.moved, unfit: result.unfit };
+      return {
+        moved: result.moved,
+        unfit: result.unfit,
+        found: simWindows.filter((win) => !win.closed).length,
+      };
     },
     [simWindows],
   );
@@ -1002,12 +1172,12 @@ export function NotchProvider({ children }: { children: ReactNode }) {
       page: snapshot.notch.page,
       clock,
       isPreview: true,
-      system: mockSystemState(),
+      system: systemState,
       power,
       bluetooth,
       wifi,
       now,
-      dragActive: false,
+      dragActive,
       daySheet: daySheetState,
       dismissDaySheetCard,
       saveDaySheetSettings,
@@ -1034,6 +1204,8 @@ export function NotchProvider({ children }: { children: ReactNode }) {
       removeShelfItem,
       clearShelf,
       openShelfItem,
+      shelfAdd,
+      setDragActive,
       setTyping,
       typingActive,
       expandNotch,
@@ -1051,6 +1223,8 @@ export function NotchProvider({ children }: { children: ReactNode }) {
       toggleCharging,
       toggleBluetooth,
       toggleWifi,
+      cycleMusic,
+      useAITokens,
       wifiAnnounce,
       autoHideDelayMs,
       airplaneMode,
@@ -1062,6 +1236,8 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     phase,
     clock,
     now,
+    systemState,
+    dragActive,
     power,
     bluetooth,
     wifi,
@@ -1091,6 +1267,8 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     removeShelfItem,
     clearShelf,
     openShelfItem,
+    shelfAdd,
+    setDragActive,
     setTyping,
     typingActive,
     expandNotch,
@@ -1108,6 +1286,8 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     toggleCharging,
     toggleBluetooth,
     toggleWifi,
+    cycleMusic,
+    useAITokens,
     wifiAnnounce,
     autoHideDelayMs,
     airplaneMode,

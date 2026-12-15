@@ -1,5 +1,5 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
+C:\Users\soumy\OneDrive\Desktop\Miro-landing\my-app\Miro2
 # dependencies
 /node_modules
 /.pnp
@@ -70,3 +70,8 @@ $RECYCLE.BIN/
 __pycache__/
 *.pyc
 *.pyo
+
+# agent skills (installed locally, do not commit)
+.agents/
+.claude/
+skills-lock.json

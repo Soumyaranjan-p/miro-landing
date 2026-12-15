@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 
 import {
   getUsageSettings,
-  isTauri,
   notchPrefsGet,
   notchPrefsSet,
   setUsageSettings,
 } from "../../ipc/client";
-import { mockUsageSettings } from "../../ipc/mock";
 import { useModel } from "../../app/model";
 import type { DaySheetSettings, UsageSettings } from "../../ipc/types";
 import { MinusIcon, PlusIcon } from "../../ui/icons";
@@ -94,20 +92,20 @@ export function SettingsPage() {
   );
   const [usage, setUsage] = useState<UsageSettings>({ providers: {} });
 
+  // Landing: the shim's in-memory settings are the store, so load from
+  // it directly instead of the !isTauri mock branch (which resets to
+  // empty defaults on every remount and desyncs the provider chips).
   useEffect(() => {
     let cancelled = false;
-    void (isTauri ? getUsageSettings() : Promise.resolve(mockUsageSettings())).then(
-      (loaded) => {
-        if (!cancelled) setUsage(loaded);
-      },
-    );
+    void getUsageSettings().then((loaded) => {
+      if (!cancelled) setUsage(loaded);
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
   useEffect(() => {
-    if (!isTauri) return;
     let cancelled = false;
     void notchPrefsGet().then((loaded) => {
       if (cancelled || !loaded) return;

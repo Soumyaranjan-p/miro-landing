@@ -8,6 +8,28 @@
   pointer-events: none;
   line-height: 1;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  /* Enter: the first frame is already a full black 120x24 pill, so it lands
+     as a cut. A short fade lets the shape arrive without a flash. The same
+     transition runs out on close, so a reopen mid-exit reverses from its
+     live opacity instead of snapping back. */
+  animation: vhf-in 160ms var(--ease-fade);
+  transition:
+    opacity 150ms var(--ease-fade),
+    transform 180ms var(--ease-out-quint);
+}
+
+@keyframes vhf-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Exit: fade and lift, the same language the transient cards use. The pill
+   keeps its opened size, so the curve has nothing left to shrink. */
+.vhf[data-closing="true"] {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-6px);
+  animation: none;
 }
 
 .vhf-svg {
@@ -48,10 +70,20 @@
   color: #e5625a;
 }
 
-/* Reduced motion drops the springs and the wave; keep the comprehension
-   fade for the number (the inline opacity snaps in one render). */
+/* Reduced motion drops the springs, the wave and the lift; keep the
+   comprehension fades (the inline opacity snaps in one render). */
 @media (prefers-reduced-motion: reduce) {
+  .vhf {
+    animation: vhf-in 120ms linear;
+    transition: opacity 120ms linear;
+  }
+
   .vhf-text {
     transition: opacity 160ms var(--ease-out-quint);
+  }
+
+  .vhf[data-closing="true"] {
+    opacity: 0;
+    transform: translateX(-50%);
   }
 }

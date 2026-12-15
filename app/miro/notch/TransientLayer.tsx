@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 
 import { useModel } from "../app/model";
 import { ChargingIcon, HeadphonesIcon } from "../ui/icons";
@@ -34,15 +40,50 @@ const ttl = (transient: Transient) =>
   transient.kind === "charging" ? CHARGING_MS : BLUETOOTH_MS;
 
 /**
+ * The level figure rolls from empty up to its real value over 700ms, the
+ * focal point of the card. Reduced motion renders the final value at
+ * once. (Landing-local stand-in for Miro2's kit Count.)
+ */
+function CountRoll({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced motion from the Miro2 Count pattern: render final value immediately.
+      setDisplay(value);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 700);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(value * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+
+  return <>{`${Math.round(display)}%`}</>;
+}
+
+/**
  * Transient states, not pages: the charger being plugged in and Bluetooth
- * audio devices coming and going play a short animation inside the notch and
+ * audio devices coming and going play a short card inside the notch and
  * dismiss themselves. The layer is pointer-events: none, so it can never
  * block whatever the user is doing; events queue and play one at a time.
- * Enter and exit take the same vertical path (§7), exit is faster than enter,
- * and reduced motion swaps the movement for a cross-fade in CSS.
+ * Enter and exit take the same vertical path (§7), exit is faster than
+ * enter, and reduced motion swaps the movement for a cross-fade in CSS.
+ *
+ * While the notch rests as a 4px sliver the card has no window to live
+ * in, so each show raises the pill (the flash hold itself lives in
+ * Notch.tsx, as the Rust deadline does in Miro2). A connect also sends
+ * one ring out of the well; a disconnect stays still, because it is
+ * information, not a moment.
  */
 export function TransientLayer() {
-  const { power, bluetooth, phase } = useModel();
+  const { power, bluetooth, phase, setPreviewPhase } = useModel();
   const [current, setCurrent] = useState<Transient | null>(null);
   const [leaving, setLeaving] = useState(false);
 
@@ -54,23 +95,47 @@ export function TransientLayer() {
   const dismissRef = useRef<() => void>(() => undefined);
   const prevChargingRef = useRef<boolean | null>(null);
   const prevDevicesRef = useRef<Map<string, string> | null>(null);
-  const holdRef = useRef(false);
+  const phaseRef = useRef(phase);
 
-  /** Exit the current card along its entry path, then show the next one. */
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  /** Rise out of the resting sliver so this card has a window to live in. */
+  const riseFromSliver = useCallback(() => {
+    if (phaseRef.current === "sliver") setPreviewPhase("collapsed");
+  }, [setPreviewPhase]);
+
+  /** Put one card up and schedule its own dismissal. */
+  const present = useCallback(
+    (next: Transient | null) => {
+      currentRef.current = next;
+      setCurrent(next);
+      if (next) {
+        riseFromSliver();
+        timerRef.current = window.setTimeout(() => dismissRef.current(), ttl(next));
+      } else {
+        busyRef.current = false;
+      }
+    },
+    [riseFromSliver],
+  );
+
+  /** Exit the current card along its entry path, then show the next one.
+   *  With nothing on screen there is nothing to exit: the first card enters
+   *  straight away, otherwise it would mount in the exit pose and the notch
+   *  would sit empty for 200ms first, a blink. */
   const dequeueAndShow = useCallback(() => {
+    if (!currentRef.current) {
+      present(queueRef.current.shift() ?? null);
+      return;
+    }
     setLeaving(true);
     window.setTimeout(() => {
       setLeaving(false);
-      const next = queueRef.current.shift() ?? null;
-      currentRef.current = next;
-      setCurrent(next);
-      if (next && !holdRef.current) {
-        timerRef.current = window.setTimeout(() => dismissRef.current(), ttl(next));
-      } else if (!next) {
-        busyRef.current = false;
-      }
+      present(queueRef.current.shift() ?? null);
     }, EXIT_MS);
-  }, []);
+  }, [present]);
 
   const dismiss = useCallback(() => {
     window.clearTimeout(timerRef.current);
@@ -126,12 +191,20 @@ export function TransientLayer() {
     }
   }, [bluetooth, enqueue]);
 
-  // Landing: simulated charger/Bluetooth events arrive through the model
-  // (Quick Settings + demo chips), so no URL deep link is needed here.
-
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   if (!current) return null;
+
+  const level =
+    current.batteryPercent == null
+      ? null
+      : Math.min(100, Math.max(0, current.batteryPercent));
+  const speakerCopy =
+    current.kind === "charging"
+      ? "Charging now"
+      : current.kind === "bt-connect"
+        ? "Connected"
+        : "Disconnected";
 
   return (
     <div
@@ -141,49 +214,37 @@ export function TransientLayer() {
       role="status"
       aria-live="polite"
     >
-      {current.kind === "charging" ? (
-        <div className="transient-card" data-kind="charging">
-          <span className="transient-well" aria-hidden="true">
-            <ChargingIcon />
-          </span>
-          <span className="transient-copy">
-            <span className="t-body transient-title">Charging</span>
-            <span className="t-label transient-sub tnum">
-              {current.batteryPercent == null
-                ? "Plugged in"
-                : `${current.batteryPercent}% battery`}
+      <div
+        className="transient-card"
+        data-kind={current.kind}
+        data-muted={current.kind === "bt-disconnect" || undefined}
+      >
+        <span className="transient-well" aria-hidden="true">
+          {current.kind === "bt-connect" && <span className="transient-ping" />}
+          {current.kind === "charging" ? <ChargingIcon /> : <HeadphonesIcon />}
+        </span>
+        <span className="transient-copy">
+          <span className="transient-head">
+            <span className="t-body transient-title">
+              {current.kind === "charging" ? "Charging" : current.name}
             </span>
+            <span className="t-label transient-sub">{speakerCopy}</span>
           </span>
-          {current.batteryPercent != null && (
-            <span className="transient-batt" aria-hidden="true">
+          {level != null && (
+            <span className="transient-meter" aria-hidden="true">
               <span
-                className="transient-batt-fill"
-                style={{ width: `${current.batteryPercent}%` }}
+                className="transient-meter-fill"
+                style={{ "--level": `${level}%` } as CSSProperties}
               />
             </span>
           )}
-        </div>
-      ) : (
-        <div
-          className="transient-card"
-          data-kind={current.kind}
-          data-muted={current.kind === "bt-disconnect" || undefined}
-        >
-          <span className="transient-well" aria-hidden="true">
-            <HeadphonesIcon />
+        </span>
+        {level != null && (
+          <span className="transient-reading" aria-label={`${level} percent battery`}>
+            <CountRoll key={current.id} value={level} />
           </span>
-          <span className="transient-copy">
-            <span className="t-body transient-title">{current.name}</span>
-            <span className="t-label transient-sub tnum">
-              {current.kind === "bt-connect"
-                ? current.batteryPercent != null
-                  ? `Connected · ${current.batteryPercent}%`
-                  : "Connected"
-                : "Disconnected"}
-            </span>
-          </span>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

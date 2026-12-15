@@ -41,7 +41,7 @@ function WindowsIcon({ size = 16 }: { size?: number }) {
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={BLUE}
+      fill="currentColor"
       aria-hidden="true"
       focusable="false"
     >
@@ -506,7 +506,7 @@ export default function PixelShatterButton({ href, label, external }: Props) {
         ref={anchorRef}
         href={href}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        className="touch-none inline-flex items-center justify-center gap-[9px] rounded-full px-7 py-[13px] text-[15px] font-bold text-white shadow-[0_10px_30px_rgba(9,10,12,0.25)] transition-shadow hover:shadow-[0_12px_34px_rgba(9,10,12,0.32)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+        className="mi-btn touch-none inline-flex items-center justify-center gap-[9px] rounded-full py-[13px] text-[15px] font-bold text-white shadow-[0_10px_30px_rgba(9,10,12,0.25)] transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 ps-7 pe-[25px]"
         style={{
           // With the canvas effect on, the canvas alone paints the pill and
           // this link stays transparent — so tiles pushed away reveal the

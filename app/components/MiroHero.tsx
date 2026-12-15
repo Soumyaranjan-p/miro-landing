@@ -1,9 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 
-const emptySubscribe = () => () => {};
-
+export const emptySubscribe = () => () => {};
 import { NotchProvider, useModel } from "../miro/app/model";
 import WindowsDesktop from "../miro/desktop/WindowsDesktop";
 
@@ -22,7 +21,7 @@ export default function MiroHero() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1060px]">
+    <div className="mx-auto w-full max-w-[800px]">
       {mounted ? (
         <NotchProvider>
           <WindowsDesktop />
@@ -30,15 +29,15 @@ export default function MiroHero() {
         </NotchProvider>
       ) : (
         <div
-          className="grid aspect-[1280/800] w-full place-items-center rounded-[16px] ring-1 ring-black/20"
+          className="mi-shot grid aspect-[800/280] w-full place-items-center rounded-[16px] ring-1 ring-black/20"
           style={{
             background:
               "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
           }}
           aria-hidden="true"
         >
-          <span className="text-[12px] font-medium text-white/60">
-            Starting the interactive desktop…
+          <span className="text-[13px] font-medium text-white/70">
+            The demo is loading.
           </span>
         </div>
       )}
@@ -46,37 +45,54 @@ export default function MiroHero() {
   );
 }
 
+/** Simulated OS events for the demo row: one per Miro feature, so every
+ *  page and card can be triggered from here without hunting tabs. */
+const DEMO_TASKS = [
+  "Review the pull request",
+  "Water the plants",
+  "Book the dentist",
+  "Reply to Sam",
+];
+
 function DemoControls() {
   const {
     phase,
     power,
     bluetooth,
     wifi,
-    typingActive,
     toggleCharging,
     toggleBluetooth,
     toggleWifi,
+    cycleMusic,
+    useAITokens: spendAITokens,
+    snapshot,
     showDaySheetNow,
     expandNotch,
     collapseNotch,
+    setVolume,
+    drink,
+    addTodo,
   } = useModel();
+  const taskIndexRef = useRef(0);
 
   const btOn = (bluetooth?.devices ?? []).some((device) => device.connected);
   const wifiOn = !!wifi?.connected;
+  const playing = !!snapshot.media?.playing;
+  const trackTitle = snapshot.media?.title ?? "Nothing playing";
 
   const chip =
-    "inline-flex items-center rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-opacity hover:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2";
+    "mi-chip mi-btn inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2";
+  const chipStyle = {
+    color: "var(--text-primary)",
+  } as const;
 
   return (
-    <div className="mt-4">
+    <div className="mt-5">
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <span className="text-[11px]" style={{ color: "var(--text-tertiary)" }}>
-          Simulated system events:
-        </span>
         <button
           type="button"
           className={chip}
-          style={{ background: "var(--surface-raised)", color: "var(--text-primary)", border: "1px solid var(--hairline)" }}
+          style={chipStyle}
           onClick={() => (phase === "expanded" ? collapseNotch() : expandNotch())}
         >
           {phase === "hidden"
@@ -88,7 +104,7 @@ function DemoControls() {
         <button
           type="button"
           className={chip}
-          style={{ background: "var(--surface-raised)", color: "var(--text-primary)", border: "1px solid var(--hairline)" }}
+          style={chipStyle}
           onClick={toggleCharging}
         >
           {power?.charging ? "Unplug charger" : "Plug in charger"}
@@ -96,7 +112,7 @@ function DemoControls() {
         <button
           type="button"
           className={chip}
-          style={{ background: "var(--surface-raised)", color: "var(--text-primary)", border: "1px solid var(--hairline)" }}
+          style={chipStyle}
           onClick={toggleBluetooth}
         >
           {btOn ? "Disconnect Pixel Buds" : "Connect Pixel Buds"}
@@ -104,7 +120,7 @@ function DemoControls() {
         <button
           type="button"
           className={chip}
-          style={{ background: "var(--surface-raised)", color: "var(--text-primary)", border: "1px solid var(--hairline)" }}
+          style={chipStyle}
           onClick={toggleWifi}
         >
           {wifiOn ? "Leave Wi-Fi" : "Join Wi-Fi"}
@@ -112,20 +128,68 @@ function DemoControls() {
         <button
           type="button"
           className={chip}
-          style={{ background: "var(--surface-raised)", color: "var(--text-primary)", border: "1px solid var(--hairline)" }}
+          style={chipStyle}
+          onClick={cycleMusic}
+          aria-label="Cycle simulated music: pause, then next track"
+        >
+          {playing ? `Pause music · ${trackTitle}` : "Play next track"}
+        </button>
+        <button
+          type="button"
+          className={chip}
+          style={chipStyle}
+          onClick={() =>
+            setVolume(Math.min(100, snapshot.volume.volume + 10))
+          }
+          aria-label="Simulated volume up"
+        >
+          Volume up
+        </button>
+        <button
+          type="button"
+          className={chip}
+          style={chipStyle}
+          onClick={() => {
+            drink(250);
+            expandNotch("water");
+          }}
+        >
+          Pour water
+        </button>
+        <button
+          type="button"
+          className={chip}
+          style={chipStyle}
+          onClick={() => {
+            const task =
+              DEMO_TASKS[taskIndexRef.current % DEMO_TASKS.length];
+            taskIndexRef.current += 1;
+            addTodo(task);
+            expandNotch("todo");
+          }}
+        >
+          Add task
+        </button>
+        <button
+          type="button"
+          className={chip}
+          style={chipStyle}
+          onClick={() => {
+            spendAITokens();
+            expandNotch("usage");
+          }}
+        >
+          Use AI tokens
+        </button>
+        <button
+          type="button"
+          className={chip}
+          style={chipStyle}
           onClick={showDaySheetNow}
         >
           Show Day Sheet
         </button>
       </div>
-      <p className="mt-2.5 text-center text-[11px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
-        Fully interactive — hover the notch, drag the pages, try every control. System data is
-        simulated in your browser; nothing leaves this page.
-        <span className="mx-1.5" aria-hidden="true">·</span>
-        {typingActive
-          ? "Typing holds Miro open, just like the app."
-          : "Ctrl+Alt+Shift+N hides or restores Miro."}
-      </p>
     </div>
   );
 }

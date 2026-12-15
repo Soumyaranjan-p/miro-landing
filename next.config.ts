@@ -1,7 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Slash routes for the landing sections: /install, /faq and /how
+  // serve the home page at that URL (the page scrolls to the section).
+  async rewrites() {
+    return [
+      { source: "/install", destination: "/" },
+      { source: "/faq", destination: "/" },
+      { source: "/how", destination: "/" },
+    ];
+  },
   experimental: {
     agentFeedback: true,
   },

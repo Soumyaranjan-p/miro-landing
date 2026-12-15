@@ -55,10 +55,12 @@
     transform 130ms var(--ease-out-quint, ease-out);
 }
 
-.lc-app:hover {
-  background: #232327;
-  border-color: rgb(255 255 255 / 0.14);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .lc-app:hover {
+    background: #232327;
+    border-color: rgb(255 255 255 / 0.14);
+    transform: translateY(-1px);
+  }
 }
 
 .lc-app:active {
@@ -130,9 +132,11 @@
     transform 130ms var(--ease-out-quint, ease-out);
 }
 
-.lc-thumb:hover {
-  background: #1a1a1e;
-  border-color: rgb(76 154 255 / 0.55);
+@media (hover: hover) {
+  .lc-thumb:hover {
+    background: #1a1a1e;
+    border-color: rgb(76 154 255 / 0.55);
+  }
 }
 
 .lc-thumb:active {
@@ -158,8 +162,7 @@
   justify-content: center;
   padding: 1.5px;
   background: #3a3a3f;
-  background-clip: content-box;
-  border-radius: 5px;
+  border-radius: 8px;
 }
 
 .lc-cell-glyph {
@@ -184,9 +187,11 @@
     border-color 130ms var(--ease-out-quint, ease-out);
 }
 
-.lc-restore:hover {
-  background: #232327;
-  border-color: rgb(255 255 255 / 0.2);
+@media (hover: hover) {
+  .lc-restore:hover {
+    background: #232327;
+    border-color: rgb(255 255 255 / 0.2);
+  }
 }
 
 .lc-restore:active {

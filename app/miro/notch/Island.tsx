@@ -40,9 +40,12 @@ import { FocusPage } from "./pages/FocusPage";
 import { LyricsPage } from "./pages/LyricsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { LayoutChooser } from "../layout/LayoutChooser";
-// Landing note: the System page exists in Miro2 but is not in the default
-// page order, so it is not shipped here — the demo must not showcase a page
-// visitors cannot reach in the real app.
+// Landing note: System is enabled in the demo's page order (see the
+// model) even though Miro2's default order excludes it, so every page
+// the app has is reachable here. ShelfPage is the drop target shown
+// while a drag is over the notch; at rest the tab opens Layouts.
+import { ShelfPage } from "./pages/ShelfPage";
+import { SystemPage } from "./pages/SystemPage";
 import { TodoPage } from "./pages/TodoPage";
 import { UsagePage } from "./pages/UsagePage";
 import { WaterPage } from "./pages/WaterPage";
@@ -76,7 +79,7 @@ const PAGE_ICONS: Record<PageId, ComponentType<LucideProps>> = {
   settings: SettingsIcon,
 };
 
-function IslandPageView({
+export function IslandPageView({
   id,
   media,
   live,
@@ -85,6 +88,7 @@ function IslandPageView({
   media: MediaState | null;
   live: boolean;
 }): ReactNode {
+  const { dragActive } = useModel();
   switch (id) {
     case "music":
       return <MediaPage media={media} live={live} />;
@@ -97,9 +101,13 @@ function IslandPageView({
     case "water":
       return <WaterPage />;
     case "shelf":
-      return <LayoutChooser embed />;
+      // While a drag is over the notch this tab is the drop target;
+      // at rest it opens Layouts, exactly as in Miro2.
+      return dragActive ? <ShelfPage /> : <LayoutChooser embed />;
     case "todo":
       return <TodoPage />;
+    case "system":
+      return <SystemPage />;
     case "settings":
       return <SettingsPage />;
     default:
@@ -117,7 +125,7 @@ function IslandPageView({
  * doubles as wayfinding and tap-to-jump navigation.
  */
 export function Island() {
-  const { snapshot, clock, page, phase } = useModel();
+  const { snapshot, clock, page } = useModel();
   const media = snapshot.media;
   const pages = snapshot.notch.pagesOrder.filter(
     (id) => id !== "clock" && !snapshot.notch.pagesHidden.includes(id),
@@ -130,10 +138,9 @@ export function Island() {
     const index = pages.indexOf(page);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- strip re-syncs from the machine page (verbatim Miro2 pattern).
     if (index >= 0) setPageIndex(index);
-    // Landing: also re-sync when a fresh expansion lands, so reopening
-    // always shows the page the machine chose (Focus), not the last swipe.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, phase]);
+    // Only page changes re-sync (Miro2): a swipe survives
+    // collapse/reopen unless the machine chose a fresh page.
+  }, [page]);
 
   const playing = media?.playing ?? false;
   const time = `${String(clock.getHours()).padStart(2, "0")}:${String(
@@ -643,7 +650,7 @@ function MarqueeTitle({ text }: { text: string }) {
   );
 }
 
-function MediaPage({
+export function MediaPage({
   media,
   live,
 }: {

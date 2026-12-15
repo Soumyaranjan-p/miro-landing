@@ -1,9 +1,11 @@
 import type { NormRect } from "../layout/layouts";
 
-/** Logical Windows 11 stage the hero renders (scaled to fit its frame). */
-export const STAGE_W = 1280;
-export const STAGE_H = 800;
-export const TASKBAR_H = 48;
+/** Logical Windows 11 stage the hero renders (scaled to fit its frame).
+ *  800px wide to match the navbar, and short on purpose: the desktop is
+ *  wallpaper + notch only, no taskbar. */
+export const STAGE_W = 800;
+export const STAGE_H = 280;
+export const TASKBAR_H = 0;
 export const USABLE_W = STAGE_W;
 export const USABLE_H = STAGE_H - TASKBAR_H;
 
