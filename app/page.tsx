@@ -9,6 +9,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Volume2, VolumeX } from "lucide-react";
 import MiroHero from "./components/MiroHero";
 import {
@@ -116,7 +117,10 @@ const FAQ: Array<[string, string]> = [
 function SectionHead({ index, title, lead }: { index: string; title: string; lead?: string }) {
   return (
     <div className="mb-6" data-reveal="">
-      <p className="text-[12px] font-medium tracking-[0.08em] uppercase" style={{ color: "var(--text-tertiary)" }}>
+      {/* Real heading for the outline (fixes h1 → h3 skips at Install
+          steps); the visible eyebrow below is decorative text. */}
+      <h2 className="sr-only">{title}</h2>
+      <p aria-hidden="true" className="text-[12px] font-medium tracking-[0.08em] uppercase" style={{ color: "var(--text-tertiary)" }}>
         <span style={{ color: "var(--text-primary)" }}>{index}</span>
         <span aria-hidden="true" className="mx-2">/</span>
         {title}
@@ -233,7 +237,7 @@ export default function Home() {
             className="inline-flex shrink-0 items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
             aria-label="Miro home"
           >
-            <img src="/pfp.png" alt="" className="mi-footer-img h-8 w-8 rounded-lg" width={32} height={32} />
+            <Image src="/pfp.png" alt="" className="mi-footer-img h-8 w-8 rounded-lg" width={32} height={32} />
             <span className="text-[17px] leading-none font-bold tracking-[-0.01em] text-neutral-950">Miro</span>
           </Link>
           <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
@@ -276,6 +280,7 @@ export default function Home() {
         </nav>
       </header>
 
+      <main>
       {/* Hero */}
       <section className="mx-auto flex w-full max-w-[848px] flex-col items-center px-6 pt-10 pb-4">
         <span
@@ -420,6 +425,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <footer className="mt-auto px-6" style={{ borderTop: "1px solid var(--hairline)" }}>

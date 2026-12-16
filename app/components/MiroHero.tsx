@@ -28,18 +28,48 @@ export default function MiroHero() {
           <DemoControls />
         </NotchProvider>
       ) : (
-        <div
-          className="mi-shot grid aspect-[800/280] w-full place-items-center rounded-[16px] ring-1 ring-black/20"
-          style={{
-            background:
-              "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
-          }}
-          aria-hidden="true"
-        >
-          <span className="text-[13px] font-medium text-white/70">
-            The demo is loading.
-          </span>
-        </div>
+        <>
+          <div
+            className="mi-shot grid aspect-[800/280] w-full place-items-center rounded-[16px] ring-1 ring-black/20"
+            style={{
+              background:
+                "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
+            }}
+            aria-hidden="true"
+          >
+            <span className="text-[13px] font-medium text-white/70">
+              The demo is loading.
+            </span>
+          </div>
+          {/* Reserve the controls row's height while the demo hydrates,
+              so mounting the real chips below doesn't push the sections
+              underneath down (that shift was the page's main CLS). The
+              invisible chips wrap identically to the real ones. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none mt-5 flex flex-wrap justify-center gap-2 opacity-0"
+          >
+            {[
+              "Open Miro",
+              "Plug in charger",
+              "Connect Pixel Buds",
+              "Join Wi-Fi",
+              "Play next track",
+              "Volume up",
+              "Pour water",
+              "Add task",
+              "Use AI tokens",
+              "Show Day Sheet",
+            ].map((label) => (
+              <span
+                key={label}
+                className="mi-chip inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium"
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -130,7 +160,6 @@ function DemoControls() {
           className={chip}
           style={chipStyle}
           onClick={cycleMusic}
-          aria-label="Cycle simulated music: pause, then next track"
         >
           {playing ? `Pause music · ${trackTitle}` : "Play next track"}
         </button>

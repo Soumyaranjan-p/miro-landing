@@ -57,6 +57,10 @@ export default function WindowsDesktop() {
         }}
       >
         {/* ── wallpaper ── */}
+        {/* Glow blobs: static layers keep a reduced blur (one-time
+            raster); the parallax blob carries none — it repaints while
+            moving — so its gradient is tuned to fade fully inside its
+            own box instead of clipping at the element edge. */}
         <div
           className="absolute inset-0"
           onPointerDown={() => collapseNotch()}
@@ -68,15 +72,15 @@ export default function WindowsDesktop() {
         >
           <div
             data-parallax="0.06"
-            className="pointer-events-none absolute -right-[70px] -bottom-[120px] h-[400px] w-[580px] rounded-[50%] opacity-60 blur-[64px]"
+            className="pointer-events-none absolute -right-[70px] -bottom-[120px] h-[400px] w-[580px] rounded-[50%] opacity-60"
             style={{
               rotate: "-24deg",
               background:
-                "radial-gradient(circle at 35% 40%, rgba(110,190,255,.95), rgba(29,95,196,.4) 55%, transparent 75%)",
+                "radial-gradient(ellipse 58% 58% at 38% 42%, rgba(110,190,255,.9) 0%, rgba(29,95,196,.38) 38%, rgba(29,95,196,0) 68%)",
             }}
           />
           <div
-            className="pointer-events-none absolute right-[180px] bottom-[10px] h-[240px] w-[340px] rounded-[50%] opacity-50 blur-[56px]"
+            className="pointer-events-none absolute right-[180px] bottom-[10px] h-[240px] w-[340px] rounded-[50%] opacity-50 blur-[40px]"
             style={{
               transform: "rotate(18deg)",
               background:
@@ -84,7 +88,7 @@ export default function WindowsDesktop() {
             }}
           />
           <div
-            className="pointer-events-none absolute -left-[120px] -top-[120px] h-[300px] w-[420px] rounded-[50%] opacity-35 blur-[70px]"
+            className="pointer-events-none absolute -left-[120px] -top-[120px] h-[300px] w-[420px] rounded-[50%] opacity-35 blur-[44px]"
             style={{
               background:
                 "radial-gradient(circle at 50% 50%, rgba(70,140,230,.8), transparent 72%)",
