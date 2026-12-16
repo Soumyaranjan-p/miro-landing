@@ -43,6 +43,24 @@ import {
 } from "../desktop/simwindows";
 import type { NormRect } from "../layout/layouts";
 
+/* Simulation ticks (media clock, focus beat, drifts) only run while
+   the tab is visible and the demo is on screen. Off-screen or hidden,
+   ticks are skipped entirely — no renders, no spring writes. The hero
+   wrapper reports visibility via setDemoInView. */
+let demoInView = true;
+
+export function setDemoInView(inView: boolean): void {
+  demoInView = inView;
+}
+
+function demoActive(): boolean {
+  return (
+    demoInView &&
+    (typeof document === "undefined" ||
+      document.visibilityState !== "hidden")
+  );
+}
+
 /** Remaining ms on the timer, from timestamps — never a stored counter. */
 export function focusRemaining(focus: FocusState): number {
   if (focus.running) {
@@ -316,7 +334,10 @@ function useCountdownBeat(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    const timer = window.setInterval(() => {
+      if (!demoActive()) return;
+      setNow(Date.now());
+    }, 250);
     return () => window.clearInterval(timer);
   }, [active]);
   return now;
@@ -389,6 +410,7 @@ export function NotchProvider({ children }: { children: ReactNode }) {
   /* Simulated battery drift: charging climbs, discharging falls, slowly. */
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (!demoActive()) return;
       setPower((current) =>
         current.batteryPercent === null
           ? current
@@ -407,6 +429,7 @@ export function NotchProvider({ children }: { children: ReactNode }) {
   /* System stats drift every 2s, like the real machine's sampler. */
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (!demoActive()) return;
       setSystemState((current) => driftSystemState(current));
     }, 2_000);
     return () => window.clearInterval(timer);
@@ -420,6 +443,7 @@ export function NotchProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!mediaPlaying) return;
     const timer = window.setInterval(() => {
+      if (!demoActive()) return;
       setSnapshot(
         patchSnapshot((current) => {
           const media = current.media;

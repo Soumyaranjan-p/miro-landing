@@ -50,6 +50,20 @@ const SECTION_ROUTES: Record<string, string> = {
   "/how": "how",
 };
 
+/** Every page in the strip, drifting by in the marquee under the hero. */
+const MARQUEE_ITEMS = [
+  "Now Playing",
+  "Widgets",
+  "AI Usage",
+  "Focus",
+  "Water",
+  "Layouts",
+  "To-do",
+  "System",
+  "Settings",
+  "Day Sheet",
+];
+
 const BEHAVIOUR: Array<[string, string]> = [
   ["Hover", "Hold the mouse on the strip for 120 milliseconds. The strip grows to a pill. Hold it for another 120 milliseconds and the strip opens."],
   ["Move away", "The open strip closes to a pill after 300 milliseconds. It then rests at 4 pixels tall after a further 800 milliseconds by default. You can change that wait in Settings."],
@@ -116,7 +130,7 @@ const FAQ: Array<[string, string]> = [
 
 function SectionHead({ index, title, lead }: { index: string; title: string; lead?: string }) {
   return (
-    <div className="mb-6" data-reveal="">
+    <div className="mb-4" data-reveal="">
       {/* Real heading for the outline (fixes h1 → h3 skips at Install
           steps); the visible eyebrow below is decorative text. */}
       <h2 className="sr-only">{title}</h2>
@@ -256,7 +270,7 @@ export default function Home() {
               aria-pressed={soundOn}
               aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
               title={soundOn ? "Sound on" : "Sound off"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-black/5 hover:text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-black/5 hover:text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
             >
               {soundOn ? (
                 <Volume2 size={16} aria-hidden="true" />
@@ -317,9 +331,9 @@ export default function Home() {
             target="_blank"
             rel="noopener noreferrer"
             data-sound="click"
-            className="mi-btn group inline-flex items-center justify-center gap-[9px] rounded-full bg-black py-3 ps-7 pe-[25px] text-[15px] font-semibold text-white shadow-[0_10px_30px_rgba(9,10,12,0.25)] hover:shadow-[0_16px_40px_rgba(9,10,12,0.32)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+            className="mi-btn group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-black py-3 ps-[22px] pe-6 text-[15px] leading-5 font-semibold text-white shadow-[0_10px_28px_rgba(9,10,12,0.28)] hover:shadow-[0_14px_34px_rgba(9,10,12,0.34)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0 transition-transform duration-200 group-hover:-translate-y-px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0 transition-transform duration-200 group-hover:-translate-y-px">
               <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
             </svg>
             Download for Windows
@@ -328,15 +342,15 @@ export default function Home() {
             href="/how"
             data-sound="click"
             onClick={(event) => goSection(event, "how", "/how")}
-            className="mi-surface mi-btn group inline-flex items-center justify-center gap-2.5 rounded-full bg-white py-2 ps-6 pe-2 text-[15px] font-medium hover:bg-[rgba(9,10,12,0.03)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+            className="mi-surface mi-btn group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-white py-[9px] ps-5 pe-1.5 text-[15px] leading-5 font-medium hover:bg-[rgba(9,10,12,0.03)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
             style={{ color: "var(--text-primary)" }}
           >
             How it works
             <span
               aria-hidden="true"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/5 transition-colors duration-300 group-hover:bg-black group-hover:text-white"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/5 transition-colors duration-300 group-hover:bg-black group-hover:text-white"
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">
                 <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
               </svg>
             </span>
@@ -346,8 +360,38 @@ export default function Home() {
 
       </section>
 
+      {/* Marquee: every page in the strip, drifting past. The track
+          holds two identical halves; the CSS animation slides it by
+          exactly one half for a seamless loop (pauses on hover). */}
+      <div
+        data-reveal=""
+        className="mi-marquee overflow-hidden border-t py-4"
+        style={{ borderColor: "var(--hairline)" }}
+      >
+        <span className="sr-only">Pages: {MARQUEE_ITEMS.join(", ")}</span>
+        <div
+          aria-hidden="true"
+          className="mi-marquee-track flex w-max items-center gap-8 pr-8"
+        >
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, index) => (
+            <span
+              key={index}
+              className="flex items-center gap-8 text-[13px] font-medium tracking-[0.08em] whitespace-nowrap uppercase"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {item}
+              <span
+                aria-hidden="true"
+                className="h-1 w-1 rounded-full"
+                style={{ background: "var(--text-tertiary)" }}
+              />
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* How it works */}
-      <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="01" title="How it works" lead="The strip opens on hover and closes on its own. You rarely need to touch it." />
         <dl>
           {BEHAVIOUR.map(([term, detail], index) => (
@@ -360,7 +404,7 @@ export default function Home() {
       </section>
 
       {/* Install */}
-      <section id="install" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="install" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="02" title="Install" lead="Four steps. No account at any of them." />
         <ol>
           {INSTALL_STEPS.map((step, i) => (
@@ -383,7 +427,7 @@ export default function Home() {
       </section>
 
       {/* Privacy */}
-      <section className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="03" title="Privacy" lead="Your data stays in files on your PC. Miro has no server for it." />
         <div className="space-y-4 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
           <p data-reveal="">
@@ -403,7 +447,7 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-10" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="faq" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
         <SectionHead index="04" title="FAQ" />
         <div>
           {FAQ.map(([question, answer], i) => (

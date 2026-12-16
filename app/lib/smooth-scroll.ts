@@ -47,6 +47,19 @@ function raf(time: number) {
   rafId = requestAnimationFrame(raf);
 }
 
+/** No scroll work at all while the tab is hidden: stop Lenis and its
+ *  rAF loop; resume both when the tab becomes visible again. */
+function onVisibilityChange() {
+  if (document.hidden) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    lenis?.stop();
+  } else {
+    lenis?.start();
+    if (!rafId) rafId = requestAnimationFrame(raf);
+  }
+}
+
 /** Start Lenis once. Returns a cleanup function for React effects. */
 export function initSmoothScroll(): () => void {
   if (typeof window === "undefined") return () => undefined;
@@ -61,11 +74,13 @@ export function initSmoothScroll(): () => void {
     syncTouch: false,
   });
   rafId = requestAnimationFrame(raf);
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   return destroySmoothScroll;
 }
 
 export function destroySmoothScroll(): void {
+  document.removeEventListener("visibilitychange", onVisibilityChange);
   cancelAnimationFrame(rafId);
   rafId = 0;
   lenis?.destroy();
@@ -178,6 +193,7 @@ export function initScrollProgress(
 ): () => void {
   if (typeof window === "undefined" || !element) return () => undefined;
 
+  let lastProgress = -1;
   const update = () => {
     const instance = getLenis();
     const progress = instance
@@ -187,7 +203,10 @@ export function initScrollProgress(
             document.documentElement.scrollHeight - window.innerHeight;
           return limit > 0 ? window.scrollY / limit : 0;
         })();
-    element.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
+    const clamped = Math.min(1, Math.max(0, progress));
+    if (clamped === lastProgress) return;
+    lastProgress = clamped;
+    element.style.transform = `scaleX(${clamped})`;
   };
 
   update();
@@ -215,28 +234,66 @@ export function initParallax(): () => void {
   if (prefersReducedMotion()) return () => undefined;
   if (window.matchMedia("(max-width: 767px)").matches) return () => undefined;
 
-  // The element list is cached after hydration. Targets can mount
-  // after this effect runs (the hero demo renders behind a hydration
-  // gate), so a MutationObserver refreshes the cache only when a newly
-  // added node actually contains a [data-parallax] element — scroll
-  // frames never re-query the document.
-  let elements = Array.from(
-    document.querySelectorAll<HTMLElement>("[data-parallax]"),
-  );
+  // Geometry is measured once per (re)layout change and cached in
+  // document coordinates, so scroll frames do pure arithmetic — no
+  // getBoundingClientRect, no forced reflows while scrolling. Targets
+  // can mount after this effect runs (the hero demo renders behind a
+  // hydration gate), so a MutationObserver re-measures only when a
+  // newly added node actually contains a [data-parallax] element.
+  interface ParallaxEntry {
+    element: HTMLElement;
+    speed: number;
+    /** Element centre in document px, parallax-independent. */
+    docCenter: number;
+    /** Ancestor scale factor (the demo stage scales its subtree). */
+    scale: number;
+    /** Current applied translate, in local (unscaled) px. */
+    translate: number;
+  }
+  let entries: ParallaxEntry[] = [];
+  let lastScrollY = -1;
+
+  const measure = (element: HTMLElement): ParallaxEntry | null => {
+    const raw = Number.parseFloat(element.dataset.parallax ?? "0");
+    if (Number.isNaN(raw)) return null;
+    const speed = Math.min(0.1, Math.max(-0.1, raw));
+    if (!speed) return null;
+    const rect = element.getBoundingClientRect();
+    const scale = element.offsetHeight > 0 ? rect.height / element.offsetHeight : 0;
+    if (!scale) return null;
+    const previous = entries.find((entry) => entry.element === element);
+    const translate = previous?.translate ?? 0;
+    return {
+      element,
+      speed,
+      docCenter:
+        rect.top + window.scrollY + rect.height / 2 - translate * scale,
+      scale,
+      translate,
+    };
+  };
+
+  const refreshEntries = () => {
+    entries = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-parallax]"),
+    )
+      .map(measure)
+      .filter((entry): entry is ParallaxEntry => entry !== null);
+  };
+  refreshEntries();
 
   let ticking = false;
   const update = () => {
     ticking = false;
-    const viewportCenter = window.innerHeight / 2;
-    elements.forEach((element) => {
-      const raw = Number.parseFloat(element.dataset.parallax ?? "0");
-      if (Number.isNaN(raw)) return;
-      const speed = Math.min(0.1, Math.max(-0.1, raw));
-      if (!speed) return;
-      const rect = element.getBoundingClientRect();
-      const offset = rect.top + rect.height / 2 - viewportCenter;
-      element.style.transform = `translate3d(0, ${offset * speed}px, 0)`;
-    });
+    const y = window.scrollY;
+    if (y === lastScrollY) return;
+    lastScrollY = y;
+    const viewportCenter = y + window.innerHeight / 2;
+    for (const entry of entries) {
+      const offset = entry.docCenter - viewportCenter;
+      entry.translate = (offset * entry.speed) / entry.scale;
+      entry.element.style.transform = `translate3d(0, ${entry.translate}px, 0)`;
+    }
   };
 
   const mutationObserver = new MutationObserver((records) => {
@@ -255,16 +312,25 @@ export function initParallax(): () => void {
       if (found) break;
     }
     if (!found) return;
-    const next = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-parallax]"),
-    );
+    const before = entries.map((entry) => entry.element);
+    refreshEntries();
     const changed =
-      next.length !== elements.length ||
-      next.some((element) => !elements.includes(element));
-    elements = next;
-    if (changed) update();
+      entries.length !== before.length ||
+      entries.some((entry) => !before.includes(entry.element));
+    if (changed) {
+      lastScrollY = -1;
+      update();
+    }
   });
   mutationObserver.observe(document.body, { childList: true, subtree: true });
+
+  // Layout changes (resize) invalidate cached geometry.
+  const onResize = () => {
+    refreshEntries();
+    lastScrollY = -1;
+    update();
+  };
+  window.addEventListener("resize", onResize, { passive: true });
 
   const onScroll = () => {
     if (ticking) return;
@@ -274,22 +340,26 @@ export function initParallax(): () => void {
 
   update();
 
+  const clearTransforms = () => {
+    entries.forEach((entry) => {
+      entry.element.style.transform = "";
+    });
+  };
+
   if (lenis) {
     const unsubscribe = lenis.on("scroll", onScroll);
     return () => {
       unsubscribe();
       mutationObserver.disconnect();
-      elements.forEach((element) => {
-        element.style.transform = "";
-      });
+      window.removeEventListener("resize", onResize);
+      clearTransforms();
     };
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   return () => {
     window.removeEventListener("scroll", onScroll);
     mutationObserver.disconnect();
-    elements.forEach((element) => {
-      element.style.transform = "";
-    });
+    window.removeEventListener("resize", onResize);
+    clearTransforms();
   };
 }

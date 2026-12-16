@@ -88,6 +88,29 @@ html.js [data-reveal].is-revealed {
   }
 }
 
+/* Infinite marquee: the track holds two identical halves and drifts
+   left by exactly one half (-50%), looping seamlessly. Pauses on
+   hover; still under reduced motion (no animation, static row). */
+@keyframes mi-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.mi-marquee-track {
+  animation: mi-marquee 36s linear infinite;
+}
+.mi-marquee:hover .mi-marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mi-marquee-track {
+    animation: none;
+  }
+}
+
 /* Form controls don't inherit the body font by default in every browser */
 button,
 input,

@@ -1,224 +1,120 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
-
-export const emptySubscribe = () => () => {};
-import { NotchProvider, useModel } from "../miro/app/model";
-import WindowsDesktop from "../miro/desktop/WindowsDesktop";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 
 /**
- * The interactive Windows 11 desktop Miro lives on. Everything inside the
- * frame is simulated browser state — the notch, the windows and the system
- * tray all run on local data; nothing is read from the visitor's device.
+ * The hero demo, staged:
+ *
+ * 1. First paint is this lightweight static placeholder — same desktop
+ *    panel shape, wallpaper gradient and reserved controls height as
+ *    the live demo, so the page looks settled immediately and nothing
+ *    external shifts when the real demo mounts (CLS stays 0).
+ * 2. The interactive demo (notch, springs, simulated OS) is a separate
+ *    chunk loaded with next/dynamic, mounted only when the browser is
+ *    idle (requestIdleCallback, 300ms fallback) or the demo enters the
+ *    viewport — whichever comes first. Its parse/eval and spring work
+ *    stay out of the initial load path.
  */
-export default function MiroHero() {
-  // Client-only gate: the simulated provider reads browser state, so it
-  // mounts after hydration (server snapshot renders the placeholder).
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
+const InteractiveDemo = dynamic(() => import("./MiroHeroInteractive"), {
+  ssr: false,
+  loading: () => <DemoPlaceholder />,
+});
 
+function DemoPlaceholder() {
   return (
-    <div className="mx-auto w-full max-w-[800px]">
-      {mounted ? (
-        <NotchProvider>
-          <WindowsDesktop />
-          <DemoControls />
-        </NotchProvider>
-      ) : (
-        <>
-          <div
-            className="mi-shot grid aspect-[800/280] w-full place-items-center rounded-[16px] ring-1 ring-black/20"
-            style={{
-              background:
-                "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
-            }}
-            aria-hidden="true"
+    <>
+      <div
+        className="mi-shot grid aspect-[800/280] w-full place-items-center rounded-[16px] ring-1 ring-black/20"
+        style={{
+          background:
+            "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
+        }}
+        aria-hidden="true"
+      >
+        <span className="text-[13px] font-medium text-white/70">
+          The demo is loading.
+        </span>
+      </div>
+      {/* Reserve the controls row's height while the demo loads, so
+          mounting the real chips below doesn't push the sections
+          underneath down. The invisible chips wrap identically to
+          the real ones. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none mt-5 flex flex-wrap justify-center gap-2 opacity-0"
+      >
+        {[
+          "Open Miro",
+          "Plug in charger",
+          "Connect Pixel Buds",
+          "Join Wi-Fi",
+          "Play next track",
+          "Volume up",
+          "Pour water",
+          "Add task",
+          "Use AI tokens",
+          "Show Day Sheet",
+        ].map((label) => (
+          <span
+            key={label}
+            className="mi-chip inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium"
           >
-            <span className="text-[13px] font-medium text-white/70">
-              The demo is loading.
-            </span>
-          </div>
-          {/* Reserve the controls row's height while the demo hydrates,
-              so mounting the real chips below doesn't push the sections
-              underneath down (that shift was the page's main CLS). The
-              invisible chips wrap identically to the real ones. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none mt-5 flex flex-wrap justify-center gap-2 opacity-0"
-          >
-            {[
-              "Open Miro",
-              "Plug in charger",
-              "Connect Pixel Buds",
-              "Join Wi-Fi",
-              "Play next track",
-              "Volume up",
-              "Pour water",
-              "Add task",
-              "Use AI tokens",
-              "Show Day Sheet",
-            ].map((label) => (
-              <span
-                key={label}
-                className="mi-chip inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium"
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
+            {label}
+          </span>
+        ))}
+      </div>
+    </>
   );
 }
 
-/** Simulated OS events for the demo row: one per Miro feature, so every
- *  page and card can be triggered from here without hunting tabs. */
-const DEMO_TASKS = [
-  "Review the pull request",
-  "Water the plants",
-  "Book the dentist",
-  "Reply to Sam",
-];
+type IdleWindow = Window & {
+  requestIdleCallback?: (
+    callback: () => void,
+    options?: { timeout: number },
+  ) => number;
+  cancelIdleCallback?: (id: number) => void;
+};
 
-function DemoControls() {
-  const {
-    phase,
-    power,
-    bluetooth,
-    wifi,
-    toggleCharging,
-    toggleBluetooth,
-    toggleWifi,
-    cycleMusic,
-    useAITokens: spendAITokens,
-    snapshot,
-    showDaySheetNow,
-    expandNotch,
-    collapseNotch,
-    setVolume,
-    drink,
-    addTodo,
-  } = useModel();
-  const taskIndexRef = useRef(0);
+export default function MiroHero() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [shouldMount, setShouldMount] = useState(false);
 
-  const btOn = (bluetooth?.devices ?? []).some((device) => device.connected);
-  const wifiOn = !!wifi?.connected;
-  const playing = !!snapshot.media?.playing;
-  const trackTitle = snapshot.media?.title ?? "Nothing playing";
+  useEffect(() => {
+    if (shouldMount) return;
+    const mount = () => setShouldMount(true);
 
-  const chip =
-    "mi-chip mi-btn inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2";
-  const chipStyle = {
-    color: "var(--text-primary)",
-  } as const;
+    let observer: IntersectionObserver | undefined;
+    const root = wrapRef.current;
+    if (root && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) mount();
+        },
+        { rootMargin: "240px" },
+      );
+      observer.observe(root);
+    }
+
+    const idleWindow = window as IdleWindow;
+    let idleId: number | undefined;
+    let fallbackId: number | undefined;
+    if (idleWindow.requestIdleCallback) {
+      idleId = idleWindow.requestIdleCallback(mount, { timeout: 2000 });
+    } else {
+      fallbackId = window.setTimeout(mount, 300);
+    }
+
+    return () => {
+      observer?.disconnect();
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId);
+      if (fallbackId !== undefined) window.clearTimeout(fallbackId);
+    };
+  }, [shouldMount]);
 
   return (
-    <div className="mt-5">
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={() => (phase === "expanded" ? collapseNotch() : expandNotch())}
-        >
-          {phase === "hidden"
-            ? "Restore Miro"
-            : phase === "expanded"
-              ? "Close Miro"
-              : "Open Miro"}
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={toggleCharging}
-        >
-          {power?.charging ? "Unplug charger" : "Plug in charger"}
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={toggleBluetooth}
-        >
-          {btOn ? "Disconnect Pixel Buds" : "Connect Pixel Buds"}
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={toggleWifi}
-        >
-          {wifiOn ? "Leave Wi-Fi" : "Join Wi-Fi"}
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={cycleMusic}
-        >
-          {playing ? `Pause music · ${trackTitle}` : "Play next track"}
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={() =>
-            setVolume(Math.min(100, snapshot.volume.volume + 10))
-          }
-          aria-label="Simulated volume up"
-        >
-          Volume up
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={() => {
-            drink(250);
-            expandNotch("water");
-          }}
-        >
-          Pour water
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={() => {
-            const task =
-              DEMO_TASKS[taskIndexRef.current % DEMO_TASKS.length];
-            taskIndexRef.current += 1;
-            addTodo(task);
-            expandNotch("todo");
-          }}
-        >
-          Add task
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={() => {
-            spendAITokens();
-            expandNotch("usage");
-          }}
-        >
-          Use AI tokens
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={showDaySheetNow}
-        >
-          Show Day Sheet
-        </button>
-      </div>
+    <div ref={wrapRef} className="mx-auto w-full max-w-[800px]">
+      {shouldMount ? <InteractiveDemo /> : <DemoPlaceholder />}
     </div>
   );
 }
