@@ -43,7 +43,7 @@ import { LayoutChooser } from "../layout/LayoutChooser";
 // Landing note: System is enabled in the demo's page order (see the
 // model) even though Miro2's default order excludes it, so every page
 // the app has is reachable here. ShelfPage is the drop target shown
-// while a drag is over the notch; at rest the tab opens Layouts.
+// while a browser drag is over the notch; at rest the tab opens Layouts.
 import { ShelfPage } from "./pages/ShelfPage";
 import { SystemPage } from "./pages/SystemPage";
 import { TodoPage } from "./pages/TodoPage";
@@ -79,7 +79,7 @@ const PAGE_ICONS: Record<PageId, ComponentType<LucideProps>> = {
   settings: SettingsIcon,
 };
 
-export function IslandPageView({
+function IslandPageView({
   id,
   media,
   live,
@@ -136,16 +136,16 @@ export function Island() {
 
   useEffect(() => {
     const index = pages.indexOf(page);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- strip re-syncs from the machine page (verbatim Miro2 pattern).
     if (index >= 0) setPageIndex(index);
-    // Only page changes re-sync (Miro2): a swipe survives
-    // collapse/reopen unless the machine chose a fresh page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   const playing = media?.playing ?? false;
-  const time = `${String(clock.getHours()).padStart(2, "0")}:${String(
+  const hour24 = clock.getHours();
+  const hour12 = hour24 % 12 || 12;
+  const time = `${String(hour12).padStart(2, "0")}:${String(
     clock.getMinutes(),
-  ).padStart(2, "0")}`;
+  ).padStart(2, "0")} ${hour24 >= 12 ? "PM" : "AM"}`;
   const date = dateFmt.format(clock).replace(", ", " ");
   /* The page the strip is actually showing: swipes move the strip locally,
      so the shell's chrome has to follow the strip, not the stored page. */
@@ -650,7 +650,7 @@ function MarqueeTitle({ text }: { text: string }) {
   );
 }
 
-export function MediaPage({
+function MediaPage({
   media,
   live,
 }: {

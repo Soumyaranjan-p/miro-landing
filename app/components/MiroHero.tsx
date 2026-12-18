@@ -6,11 +6,11 @@ import dynamic from "next/dynamic";
 /**
  * The hero demo, staged:
  *
- * 1. First paint is this lightweight static placeholder — same desktop
+ * 1. First paint is this lightweight static placeholder — same stage
  *    panel shape, wallpaper gradient and reserved controls height as
  *    the live demo, so the page looks settled immediately and nothing
  *    external shifts when the real demo mounts (CLS stays 0).
- * 2. The interactive demo (notch, springs, simulated OS) is a separate
+ * 2. The interactive demo (notch, springs, simulated state) is a separate
  *    chunk loaded with next/dynamic, mounted only when the browser is
  *    idle (requestIdleCallback, 300ms fallback) or the demo enters the
  *    viewport — whichever comes first. Its parse/eval and spring work
@@ -25,8 +25,9 @@ function DemoPlaceholder() {
   return (
     <>
       <div
-        className="mi-shot grid aspect-[800/280] w-full place-items-center rounded-[16px] ring-1 ring-black/20"
+        className="mi-shot grid w-full place-items-center rounded-[16px] ring-1 ring-white/10"
         style={{
+          aspectRatio: "800 / 360",
           background:
             "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
         }}
@@ -58,7 +59,8 @@ function DemoPlaceholder() {
         ].map((label) => (
           <span
             key={label}
-            className="mi-chip inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium"
+            className="mi-chip mi-demo-chip inline-flex items-center rounded-full bg-[#262626] px-3.5 py-1.5 text-[13px]"
+            style={{ color: "var(--text-primary)" }}
           >
             {label}
           </span>

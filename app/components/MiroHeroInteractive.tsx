@@ -1,20 +1,39 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { NotchProvider, useModel, setDemoInView } from "../miro/app/model";
-import WindowsDesktop from "../miro/desktop/WindowsDesktop";
+import Notch from "../miro/notch/Notch";
+
+/** Logical stage size; the frame scales it down on narrow screens. */
+const STAGE_W = 800;
+const STAGE_H = 360;
 
 /**
- * The interactive Windows 11 desktop Miro lives on, loaded as a separate
- * chunk by MiroHero only when the browser is idle or it scrolls into
- * view — so its parse/eval and spring work stay out of the initial load.
- * Everything inside is simulated browser state; nothing reads the
- * visitor's device. While this chunk is off-screen, its timers pause
- * (setDemoInView gates the model's simulation ticks).
+ * The interactive notch demo: Miro's notch alone on a quiet stage,
+ * loaded as a separate chunk by MiroHero only when the browser is idle
+ * or it scrolls into view — so its parse/eval and spring work stay out
+ * of the initial load. Everything inside is simulated browser state;
+ * nothing reads the visitor's device. While this chunk is off-screen,
+ * its timers pause (setDemoInView gates the model's simulation ticks).
  */
 export default function MiroHeroInteractive() {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => {
+      const width = el.clientWidth;
+      if (width > 10) setScale(width / STAGE_W);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -33,7 +52,27 @@ export default function MiroHeroInteractive() {
   return (
     <div ref={wrapRef} className="mx-auto w-full max-w-[800px]">
       <NotchProvider>
-        <WindowsDesktop />
+        <div
+          ref={stageRef}
+          className="mi-shot relative w-full overflow-hidden rounded-[16px] ring-1 ring-white/10"
+          style={{
+            aspectRatio: `${STAGE_W} / ${STAGE_H}`,
+            background:
+              "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
+          }}
+          aria-label="Interactive Miro notch demo. Simulated system data."
+        >
+          <div
+            className="absolute left-0 top-0 origin-top-left"
+            style={{
+              width: STAGE_W,
+              height: STAGE_H,
+              transform: `scale(${scale})`,
+            }}
+          >
+            <Notch />
+          </div>
+        </div>
         <DemoControls />
       </NotchProvider>
     </div>
@@ -76,7 +115,7 @@ function DemoControls() {
   const trackTitle = snapshot.media?.title ?? "Nothing playing";
 
   const chip =
-    "mi-chip mi-btn inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2";
+    "mi-chip mi-btn mi-demo-chip inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] bg-[#262626] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2";
   const chipStyle = {
     color: "var(--text-primary)",
   } as const;

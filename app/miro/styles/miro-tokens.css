@@ -8,6 +8,9 @@
 .notch-root {
   color-scheme: dark;
 
+  /* Font stacks exactly as in Miro2 (SF Pro / Segoe): the demo notch
+     is the product UI, so it keeps the product's own faces. (The
+     landing page text around the demo uses Newsreader instead.) */
   --font-sans: "SF Pro Display", "SF Pro Text", "SF Pro", -apple-system,
     BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI Variable",
     "Segoe UI", system-ui, sans-serif;
@@ -18,6 +21,9 @@
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-cocoa: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Fades only. The quint curve spends 76% of an opacity change in the first
+     quarter of its time, so a fade on it reads as a cut. */
+  --ease-fade: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-linear: linear;
 
   --i-fill: #000000;
@@ -43,24 +49,49 @@
   --i-dot-size: 5px;
   --i-dot-active-width: 18px;
   --i-pages: 5;
-  --i-row-duration: 260ms;
+  --i-row-duration: 220ms;
   --i-fade-fast: 100ms;
-  --i-stagger: 50ms;
+  --i-stagger: 25ms;
   --i-page-duration: 300ms;
   --i-row-gap: 10px;
 
+  /* Water tab — the one surface allowed a second hue (DESIGN.md: water is a
+     state colour). Glass outlines stay translucent so empty glasses read as
+     etched, not filled. */
   --color-water: #a9c8de;
   --color-water-glass: rgb(169 200 222 / 0.35);
   --color-water-glass-hover: #47596a;
   --color-now: #ff9f0a;
+
+  /* AI usage — sand is the usage hue (a tank, not a state); the amber only
+     marks a tank that is nearly dry, under 20% left. */
   --color-ai: #e4d6b8;
   --color-ai-low: rgb(228 214 184 / 0.16);
-  --color-ai-alert: #ff9f0a;
+  --color-ai-alert: var(--color-now);
+
+  /* Agent requests — a coding agent asking for a decision is the one warm
+     interruption the app allows, so it borrows the Now hue and the sand the
+     usage gauges already use. Reads are grey: no colour, no decision yet. */
+  --color-fg: #f4f2ec;
+  --color-fg-dim: #8a8a93;
+  --color-ask: #ff9f0a;
+  --color-ask-ink: #d9b79d;
+  --color-ask-pill: #1d1510;
+  --color-ask-pill-line: #4a2e1c;
+  --color-sand: #e4d6b8;
+  --color-card: #141416;
+  --color-card-2: #1c1c20;
+  --color-sheet: #202026;
+  --color-line: #2c2c33;
+  --color-line-strong: #55555d;
+  --color-sunken: #0a0a0c;
+  --color-stack: #0e0e11;
+  --color-stack-line: #232329;
 
   /* RGB triplets (notch.css re-declares ink/paper/accent on .notch-root too;
      these are repeated here so token resolution order never matters). */
   --ink: 0 0 0;
-  --paper: 255 255 255;
+  --paper: 244 242 236;
   --accent: 48 209 88;
   --shade: 0 0 0;
   --danger: 255 143 133;

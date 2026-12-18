@@ -12,6 +12,10 @@
   position: relative;
   display: flex;
   justify-content: center;
+  /* The native window is fixed at 520 × 640; the shell pins to its top and
+     animates inside it, so the window never resizes (a resize rebuilds the
+     WebView2 surface and blinks). */
+  align-items: flex-start;
   width: 100%;
   height: 100%;
   font-family: var(--font-sans);
@@ -120,39 +124,90 @@
   color: var(--ss-text-faint);
 }
 
-/* The island box: two spring values own it — --r rises the notch out of the
-   sliver (4px → 38px), --e expands it to the full island (38px → 190px).
-   Width, height and the bottom radius derive from both, so every transition
-   is one continuous animation growing downward from the top edge, and
-   interruption is automatic. Pure black fill; flat top; only the bottom
-   corners round. */
+/* The island box: two springs own its size — the rise grows it out of the
+   sliver (4px → 30px), the expand grows it to the full island (30px → 190px).
+   Notch.tsx writes width and height directly on the element every spring
+   frame, growing downward from the top edge, so interruption is automatic.
+   The defaults below are the resting sliver for the first paint. The shell
+   itself is only the tab; the black silhouette, the top flares and the soft
+   shadow live on .notch-shape so they can paint past the tab edge without
+   being clipped. */
 .notch-shell {
   position: relative;
-  width: calc(160px + 260px * var(--e, 0));
-  height: calc(4px + 34px * var(--r, 0) + 152px * var(--e, 0));
-  border-radius: 0 0
-    calc(3px + 13px * var(--r, 0) + 27px * var(--e, 0))
-    calc(3px + 13px * var(--r, 0) + 27px * var(--e, 0));
-  background: var(--i-fill);
-  overflow: hidden;
+  flex: none;
+  width: 150px;
+  height: 4px;
+  background: transparent;
+  overflow: visible;
 }
 
-/* ── collapsed layer: ring · time · visualizer, fades in with the rise ── */
+/* The silhouette: flat top flush with the screen edge, 16px rounded bottom
+   corners, and a 20 × 16 concave flare on each top corner. The flares are
+   radial-gradient quarter ellipses that overlap the tab by 1px so no seam
+   shows; the drop-shadow follows the whole alpha outline. Its blur radius is
+   half of the box-shadow value because a filter blur radius is a standard
+   deviation. */
+.notch-shape {
+  position: absolute;
+  inset: 0;
+  background: var(--i-fill);
+  border-radius: 0 0 16px 16px;
+  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.18));
+  pointer-events: none;
+}
+
+.notch-shape::before,
+.notch-shape::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 21px;
+  /* Full height in every phase, including the idle sliver, so the top
+     curve reads the same at rest as it does collapsed and expanded. */
+  height: 16px;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.notch-shape::before {
+  left: -20px;
+  background-image: radial-gradient(
+    ellipse 95.24% 100% at 0 100%,
+    transparent 98%,
+    #000 100%
+  );
+}
+
+.notch-shape::after {
+  right: -20px;
+  background-image: radial-gradient(
+    ellipse 95.24% 100% at 100% 100%,
+    transparent 98%,
+    #000 100%
+  );
+}
+
+/* ── collapsed layer: time centered on the tab, fades in with the rise ── */
 
 .island-collapsed {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--i-pad-x);
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 0 0 16px 16px;
+  overflow: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--i-fade-fast) ease-out;
+  transform: translateY(-4px);
 }
 
-.notch-root[data-phase="collapsed"] .island-collapsed {
-  opacity: 1;
+/* Collapsed, the tab is the clock alone: the ring and visualizer belong to
+   the expanded header. */
+.island-collapsed > .island-ring,
+.island-collapsed > .island-visualizer {
+  display: none;
 }
 
 /* ── expanded layer: rows fade in staggered, scaling from the notch ── */
@@ -164,31 +219,68 @@
   flex-direction: column;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--i-fade-fast) ease-out;
+  transform: translateY(-2px);
+}
+
+/* One layout at a time: the leaving layer fades out in 110ms, then the
+   arriving layer eases in from the top edge. Two sharp layouts at half
+   strength read as doubled clocks and rings, so they never overlap.
+
+   The layers slide and fade only. No blur and no scale: scaling or blurring
+   text makes the clock look out of focus while it moves. */
+.island-collapsed,
+.island-expanded {
+  transition:
+    opacity 110ms var(--ease-fade),
+    transform 140ms var(--ease-fade);
+}
+
+/* Rising out of the sliver is quick: the clock shows with no delay. */
+.notch-root[data-phase="collapsed"] .island-collapsed {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 130ms var(--ease-fade),
+    transform 200ms var(--ease-out-quint);
+}
+
+/* Expanding starts at once so content lands with the shell spring. */
+.notch-root[data-phase="expanded"] .island-expanded {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 140ms var(--ease-fade),
+    transform 220ms var(--ease-out-quint);
 }
 
 .notch-root[data-phase="expanded"] .island-expanded {
-  opacity: 1;
   pointer-events: auto;
 }
 
 .island-row {
-  transform: scale(0.9);
-  transform-origin: 50% 0;
+  transform: translateY(-6px);
   opacity: 0;
+  /* Leaving rows step out bottom-up, quickly, so the collapse reads clean. */
   transition:
-    transform var(--i-fade-fast) ease-out,
-    opacity var(--i-fade-fast) ease-out;
+    transform 120ms var(--ease-fade),
+    opacity 100ms var(--ease-fade);
+  transition-delay: calc((2 - var(--row)) * 15ms);
 }
 
 .notch-root[data-phase="expanded"] .island-row {
-  transform: scale(1);
+  transform: translateY(0);
   opacity: 1;
+  /* Rows drop in with a plain ease-out and a small stagger, no overshoot. */
   transition:
     transform var(--i-row-duration) var(--ease-out-quint),
-    opacity var(--i-row-duration) ease-out;
-  /* Small stagger, one beat per row. */
+    opacity 160ms var(--ease-fade);
   transition-delay: calc(var(--row) * var(--i-stagger));
+}
+
+.island-collapsed,
+.island-expanded,
+.island-row {
+  will-change: transform, opacity;
 }
 
 /* ── header row: ring + date + time left, visualizer right ── */
@@ -222,20 +314,23 @@
   font-weight: var(--type-title-weight);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .island-clock-collapsed {
   color: var(--i-text);
-  font-size: var(--type-title-size);
-  font-weight: var(--type-title-weight);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .island-collapsed-center {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   transition: opacity 140ms var(--ease-out-quint);
 }
@@ -246,7 +341,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 6px 1px 5px;
+  padding: 1px 5px 1px 4px;
   border-radius: var(--radius-pill);
   background: rgb(255 255 255 / 0.09);
   color: var(--i-text);
@@ -550,10 +645,8 @@
   );
 }
 
-@media (hover: hover) {
-  .island-track-title[data-marquee="true"]:hover .island-title-track {
-    animation-play-state: paused;
-  }
+.island-track-title[data-marquee="true"]:hover .island-title-track {
+  animation-play-state: paused;
 }
 
 /* Transform only, linear, continuous: never an oscillation. */
@@ -848,7 +941,6 @@
   background: var(--i-text);
   transform: scaleX(var(--p, 0));
   transform-origin: 0 50%;
-  transition: transform 90ms linear;
 }
 
 .vol-value {
@@ -1070,6 +1162,11 @@
 .island-tab svg {
   width: 13px;
   height: 13px;
+  transition: transform 220ms var(--ease-out-quint);
+}
+
+.island-tab[data-active="true"] svg {
+  transform: scale(1.08);
 }
 
 @media (hover: hover) {
@@ -2599,6 +2696,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: 9px var(--i-pad-x) 7px;
+  border-radius: 0 0 16px 16px;
   background: var(--i-fill);
   color: var(--i-text);
   opacity: 1;
@@ -2761,6 +2859,51 @@
   color: var(--i-dim);
 }
 
+/* AI tokens by agent: the combined total already sits in the Tokens column
+   of the ledger above, so this list only splits it per agent and model.
+   Each row pairs the agent name (with its model beside it) to its total;
+   an agent that exposes no token data says "Not available". */
+.daysheet-tokens {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.daysheet-token-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.daysheet-token-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--i-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daysheet-token-model {
+  color: var(--i-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.daysheet-token-value {
+  flex: none;
+  color: var(--i-text);
+}
+
+.daysheet-token-missing {
+  flex: none;
+  color: var(--i-dim);
+}
+
 .daysheet-sr {
   position: absolute;
   width: 1px;
@@ -2814,7 +2957,11 @@
 
 /* Transient states are overlays, not sections: the charger plugging in and
    Bluetooth audio arriving play a short card inside the notch and dismiss
-   themselves. pointer-events: none — an event can never block input. */
+   themselves. pointer-events: none, an event can never block input.
+   The card is a stageshow-kit build: Count rolls the level figure and Meter
+   draws the level under the copy. Both read the island --ss-* tokens above,
+   and Meter's accent fill is the one live-state accent on the card.
+   No battery outline: the figure says the level, the meter says the share. */
 .transient {
   position: absolute;
   top: 4px;
@@ -2848,7 +2995,7 @@
     opacity 220ms var(--ease-out-quint);
 }
 
-/* §7 — the card arrives from the top edge it lives against, and leaves along
+/* §7, the card arrives from the top edge it lives against, and leaves along
    the same path. Exit is faster than enter. */
 @starting-style {
   .transient:not([data-leaving]) .transient-card {
@@ -2966,10 +3113,11 @@
   white-space: nowrap;
 }
 
-/* The level meter under the copy: its width is the card's, and its height
-   folds with the pill (below) by margin and max-height, never by display,
-   so reopening the notch does not restart its fill. An unknown level
-   mounts no meter at all. */
+/* The kit Meter under the copy. Its width is the card's: the title can
+   ellipsise, the meter never needs to. Height folds with the pill (below)
+   by margin and padding, never by display, so reopening the notch does
+   not restart its clip-path fill. Width is empty-only safe: an unknown
+   level mounts no meter at all. */
 .transient-meter {
   display: block;
   max-height: 12px;
@@ -2980,35 +3128,14 @@
     opacity 120ms var(--ease-fade);
 }
 
-.transient-meter-fill {
-  display: block;
+.transient-meter .ss-meter {
   width: 132px;
-  max-width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(var(--paper) / 0.14);
+  max-width: calc(100vw - 120px);
 }
 
-.transient-meter-fill::before {
-  content: "";
-  display: block;
-  height: 100%;
-  width: var(--level, 0%);
-  border-radius: 2px;
-  background: rgb(var(--accent));
-  /* The level climbs in from empty as the card mounts; a one-shot reveal. */
-  animation: transient-meter-rise 700ms var(--ease-out-quint);
-}
-
-@keyframes transient-meter-rise {
-  from {
-    width: 0;
-  }
-}
-
-/* The figure is the card's one focal point, as on the volume HUD: it rolls
-   from empty to the real level, tabular. A wide figure keeps a fixed slot
-   so the meter never jumps as digits roll. */
+/* The figure is the card's one focal point, as on the volume HUD: Count
+   rolls it from empty to the real level, Title step, tabular. A wide
+   figure keeps a fixed slot so the meter never jumps as digits roll. */
 .transient-reading {
   display: flex;
   align-items: center;
@@ -3017,11 +3144,17 @@
   color: var(--text-primary);
 }
 
+.transient-reading .ss-count__unit {
+  color: var(--text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+}
+
 /* Collapsed, the card condenses to one quiet line inside the pill: the well
    keeps the state and the figure keeps the level, so the sub-words fold
    away and the meter's height closes like a drawer. Nothing here uses
-   display: hiding and showing the meter would restart the count and the
-   fill, so the level would climb again every time the notch reopened. */
+   display: hiding and showing the meter would restart Count and the fill,
+   so the level would climb again every time the notch reopened. */
 .transient[data-phase="collapsed"] .transient-sub {
   max-width: 0;
   opacity: 0;
@@ -3201,7 +3334,6 @@
      area. If a larger font metric ever pushes them over, the page scrolls
      instead of clipping an agent off the bottom edge. */
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 0.18) transparent;
 }
@@ -3525,6 +3657,22 @@
     transition-duration: 0.01ms;
   }
 
+  /* §14 — the notch still switches layers, but without slide, scale, or
+     spring settle. */
+  .island-collapsed,
+  .island-expanded,
+  .island-row,
+  .island-tab,
+  .island-tab svg,
+  .island-strip {
+    transition-duration: 0.01ms;
+    transition-delay: 0ms;
+  }
+
+  .island-visualizer[data-playing="true"] i {
+    animation: none;
+  }
+
   /* §14 — the volume popover appears without the grow-in; the rail still
      tracks the finger 1:1. */
   .vol-pop {
@@ -3549,9 +3697,24 @@
     transform: none;
   }
 
-  .transient-meter-fill::before,
+  .transient-meter .ss-meter__fill {
+    transition-duration: 0.01ms;
+  }
+
+  .transient-reading .ss-count__strip {
+    transition-duration: 0.01ms;
+  }
+
+  /* §14 — the connect ring and the content stagger stand down: the card, its
+     copy and the level all arrive together, and the level is drawn at once. */
   .transient-ping {
-    animation-duration: 0.01ms;
+    display: none;
+  }
+
+  .transient-well,
+  .transient-copy,
+  .transient-reading {
+    transition: none;
   }
 
   /* §14 — the Day Sheet card keeps its cross-fade and drops the slide. */
@@ -3569,18 +3732,6 @@
 
   .daysheet-card[data-leaving] {
     transform: none;
-  }
-
-  .daysheet-row {
-    transition:
-      opacity 180ms ease,
-      transform 0.01ms;
-  }
-
-  @starting-style {
-    .daysheet-row {
-      transform: none;
-    }
   }
 
   /* §14 — the volume HUD keeps its fade that says "the level changed" and
@@ -3633,12 +3784,22 @@
     height: 8px;
   }
 
+  .island-collapsed,
+  .island-expanded,
   .island-row,
   .island-ring-fill,
   .island-progress-fill,
   .island-tab {
     transition-duration: 1ms !important;
     transition-delay: 0ms !important;
+  }
+
+  /* §14 — a page change is not a slide for a reduced-motion user: the strip
+     arrives at its page with no travel. The drag itself is still 1:1 under
+     the pointer (`.island-strip[data-dragging="true"]` already has no
+     transition). */
+  .island-strip {
+    transition-duration: 0.01ms;
   }
 }
 
@@ -3674,4 +3835,228 @@
     background: rgb(var(--paper));
   }
 
+}
+
+/* ── update prompt: the transient plate, with actions ──
+   Same raised card as the charging and Bluetooth cards, wider because it
+   carries two keys. The well holds the state icon, the copy holds the version
+   and the progress track, and the actions sit at the right edge. Pointer
+   events stay on the card only, so the rest of the island keeps working. */
+.update-prompt {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.update-prompt-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(372px, calc(100% - var(--space-4)));
+  min-width: 0;
+  padding: 8px 8px 8px 10px;
+  border-radius: 10px;
+  background: rgb(var(--ink) / 0.94);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--paper) / 0.11),
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 6px 16px rgb(0 0 0 / 0.42);
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 260ms var(--ease-cocoa),
+    opacity 220ms var(--ease-out-quint);
+}
+
+@starting-style {
+  .update-prompt-card {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+
+.update-prompt-well {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: rgb(var(--accent) / 0.18);
+  color: rgb(var(--accent) / 0.95);
+}
+
+.update-prompt-well svg {
+  width: 14px;
+  height: 14px;
+}
+
+.update-prompt-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.update-prompt-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.update-prompt-title {
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update-prompt-sub {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The download track speaks the progress rail's language: a 4px rail with a
+   white fill that scales from the left edge. */
+.update-prompt-track {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--paper) / 0.16);
+  overflow: hidden;
+}
+
+.update-prompt-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--text-primary);
+  transform-origin: 0 50%;
+  transition: transform 180ms var(--ease-out-quint);
+}
+
+.update-prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.update-prompt-primary,
+.update-prompt-quiet {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out,
+    opacity 140ms ease-out,
+    transform 100ms ease-out;
+}
+
+.update-prompt-primary {
+  background: var(--text-primary);
+  color: #000;
+}
+
+.update-prompt-primary:hover:not(:disabled) {
+  background: rgb(var(--paper) / 0.88);
+}
+
+.update-prompt-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.update-prompt-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.update-prompt-quiet {
+  background: rgb(var(--paper) / 0.1);
+  color: var(--text-secondary);
+}
+
+.update-prompt-quiet:hover:not(:disabled) {
+  background: rgb(var(--paper) / 0.16);
+  color: var(--text-primary);
+}
+
+.update-prompt-quiet:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.update-prompt-quiet:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.update-prompt-card[data-status="error"] .update-prompt-well {
+  background: rgb(var(--paper) / 0.08);
+  color: var(--text-secondary);
+}
+
+/* Collapsed, the card has no room for the quiet key: the filled action and
+   the version stay, the sub line steps aside. */
+.update-prompt[data-phase="collapsed"] .update-prompt-quiet,
+.update-prompt[data-phase="collapsed"] .update-prompt-sub {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-prompt-card,
+  .update-prompt-fill {
+    transition: none;
+  }
+}
+
+/* Download, install and done states. The fill now moves in longer smooth
+   steps, so chunk reports read as one motion instead of jumps. When the
+   server sends no total size, the fill slides as a moving block. */
+.update-prompt-fill {
+  transition: transform 320ms linear;
+}
+
+.update-prompt-fill[data-indeterminate="true"] {
+  inset: auto;
+  left: 0;
+  width: 38%;
+  transform: none !important;
+  animation: update-prompt-slide 1.15s var(--ease-in-out-cubic, ease-in-out) infinite alternate;
+}
+
+@keyframes update-prompt-slide {
+  from { translate: 0 0; }
+  to { translate: 163% 0; }
+}
+
+.update-prompt-done {
+  color: var(--text-secondary);
+  padding: 0 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-prompt-fill[data-indeterminate="true"] {
+    animation: none;
+    width: 100%;
+  }
+  .update-prompt-fill {
+    transition: none;
+  }
 }

@@ -12,10 +12,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { Volume2, VolumeX } from "lucide-react";
 import MiroHero from "./components/MiroHero";
+import { BorderBeam } from "border-beam";
 import {
   initParallax,
   initReveal,
-  initScrollProgress,
   initSmoothScroll,
   scrollToSection,
   scrollToTop,
@@ -185,22 +185,19 @@ export default function Home() {
     if (next) playSound("toggle");
   };
 
-  // Lenis smooth scrolling + delegated UI sounds + scroll reveals,
-  // progress bar and parallax, all cleaned up on unmount. No
-  // modal/menu/drawer exists on this page yet; when one is added,
-  // call pauseSmoothScroll()/resumeSmoothScroll() around it.
-  const progressRef = useRef<HTMLDivElement>(null);
+  // Lenis smooth scrolling + delegated UI sounds + scroll reveals
+  // and parallax, all cleaned up on unmount. No modal/menu/drawer
+  // exists on this page yet; when one is added, call
+  // pauseSmoothScroll()/resumeSmoothScroll() around it.
   useEffect(() => {
     const cleanupScroll = initSmoothScroll();
     const cleanupSound = initSoundEffects();
     const cleanupReveal = initReveal();
-    const cleanupProgress = initScrollProgress(progressRef.current);
     const cleanupParallax = initParallax();
     return () => {
       cleanupScroll();
       cleanupSound();
       cleanupReveal();
-      cleanupProgress();
       cleanupParallax();
     };
   }, []);
@@ -227,19 +224,10 @@ export default function Home() {
 
   return (
     <div id="top" className="flex min-h-screen flex-col">
-      {/* Scroll progress: 2px line at the very top, scaleX driven by
-          Lenis (see initScrollProgress). Sits above the sticky header
-          visually, below any future modal/dropdown layer (z-100+). */}
-      <div
-        ref={progressRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[var(--text-primary)]"
-        style={{ transform: "scaleX(0)" }}
-      />
       {/* Navigation */}
       <header
         className="sticky top-0 z-50 backdrop-blur-md"
-        style={{ background: "rgba(247, 247, 245, 0.88)", borderBottom: "1px solid var(--hairline)" }}
+        style={{ background: "rgba(23, 22, 22, 0.88)", borderBottom: "1px solid var(--hairline)" }}
       >
         <nav
           className="relative mx-auto flex h-14 w-full max-w-[848px] items-center justify-between px-6"
@@ -248,17 +236,17 @@ export default function Home() {
           <Link
             href="/"
             onClick={goHome}
-            className="inline-flex shrink-0 items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+            className="inline-flex shrink-0 items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
             aria-label="Miro home"
           >
             <Image src="/pfp.png" alt="" className="mi-footer-img h-8 w-8 rounded-lg" width={32} height={32} />
-            <span className="text-[17px] leading-none font-bold tracking-[-0.01em] text-neutral-950">Miro</span>
+            <span className="text-[17px] leading-none font-bold tracking-[-0.01em]" style={{ color: "#FBFAFB" }}>Miro</span>
           </Link>
           <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
-            <a href="/install" onClick={(event) => goSection(event, "install", "/install")} className="rounded text-[14px] font-medium text-neutral-900 transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2">
+            <a href="/install" onClick={(event) => goSection(event, "install", "/install")} className="rounded text-[14px] font-medium transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2" style={{ color: "#969697" }}>
               Install
             </a>
-            <a href="/faq" onClick={(event) => goSection(event, "faq", "/faq")} className="rounded text-[14px] font-medium text-neutral-900 transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2">
+            <a href="/faq" onClick={(event) => goSection(event, "faq", "/faq")} className="rounded text-[14px] font-medium transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2" style={{ color: "#969697" }}>
               FAQ
             </a>
           </div>
@@ -270,7 +258,7 @@ export default function Home() {
               aria-pressed={soundOn}
               aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
               title={soundOn ? "Sound on" : "Sound off"}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-black/5 hover:text-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2" style={{ color: "#969697" }}
             >
               {soundOn ? (
                 <Volume2 size={16} aria-hidden="true" />
@@ -283,7 +271,7 @@ export default function Home() {
               target="_blank"
               rel="noopener noreferrer"
               data-sound="click"
-              className="mi-btn mi-icon-start inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-black text-[14px] font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2 sm:mi-icon-start"
+              className="mi-btn mi-icon-start inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-[#186BF8] text-[14px] font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 sm:mi-icon-start"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
                 <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
@@ -297,41 +285,39 @@ export default function Home() {
       <main>
       {/* Hero */}
       <section className="mx-auto flex w-full max-w-[848px] flex-col items-center px-6 pt-10 pb-4">
-        <span
-          className="mi-beam-badge mb-5 text-[12px] font-semibold tracking-[0.04em]"
-          role="note"
-          aria-label="For Windows 10 and Windows 11"
-          style={{ color: "var(--text-primary)" }}
-        >
-          <span className="mi-beam-badge-inner">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
-              <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
-            </svg>
-            For Windows 10 &amp; 11
+        <BorderBeam size="sm" theme="dark" className="mb-5">
+          <span
+            className="inline-flex rounded-full text-[12px] font-semibold tracking-[0.04em]"
+            role="note"
+            aria-label="For Windows 10 and Windows 11"
+            style={{ color: "var(--text-primary)" }}
+          >
+            <span className="mi-beam-badge-inner">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+                <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
+              </svg>
+              For Windows 10 &amp; 11
+            </span>
           </span>
-        </span>
+        </BorderBeam>
 
         <h1
-          className="w-full max-w-[800px] text-center text-[clamp(20px,3.4vw,30px)] leading-[1.15] font-semibold text-balance sm:whitespace-nowrap"
-          style={{ color: "var(--text-primary)", letterSpacing: "-0.02em" }}
+          className="mi-display w-full max-w-[800px] text-center text-[clamp(26px,4vw,38px)] leading-[1.12] font-medium text-balance"
+          style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}
         >
-          Your music, timer, water, tasks and AI use. One strip.
+          Your music, timer, water, tasks and AI use. <em>One strip.</em>
         </h1>
         <p className="mt-4 w-full max-w-[800px] text-center text-[16px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-          Miro sits at the top of your Windows screen.<br className="hidden sm:block" /> Touch the top edge and it opens. Move away and it closes.
+          Miro is a Dynamic Island for Windows. Touch the top edge and it opens — move away, it closes.
         </p>
 
-        <div id="demo" className="mt-8 w-full">
-          <div className="mi-shots"><MiroHero /></div>
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <a
             href={RELEASES}
             target="_blank"
             rel="noopener noreferrer"
             data-sound="click"
-            className="mi-btn group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-black py-3 ps-[22px] pe-6 text-[15px] leading-5 font-semibold text-white shadow-[0_10px_28px_rgba(9,10,12,0.28)] hover:shadow-[0_14px_34px_rgba(9,10,12,0.34)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+            className="mi-btn mi-btn-download group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-[#186BF8] py-3 ps-[22px] pe-6 text-[15px] leading-5 font-semibold text-white shadow-[0_10px_28px_rgba(24,107,248,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0 transition-transform duration-200 group-hover:-translate-y-px">
               <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
@@ -342,13 +328,13 @@ export default function Home() {
             href="/how"
             data-sound="click"
             onClick={(event) => goSection(event, "how", "/how")}
-            className="mi-surface mi-btn group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-white py-[9px] ps-5 pe-1.5 text-[15px] leading-5 font-medium hover:bg-[rgba(9,10,12,0.03)] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
-            style={{ color: "var(--text-primary)" }}
+            className="mi-surface mi-btn group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-[#262626] py-[9px] ps-5 pe-1.5 text-[15px] leading-5 font-medium hover:bg-[rgba(251,250,251,0.05)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
+            style={{ color: "#FBFAFB" }}
           >
-            How it works
+            See how it works
             <span
               aria-hidden="true"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/5 transition-colors duration-300 group-hover:bg-black group-hover:text-white"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 transition-colors duration-300 group-hover:bg-white group-hover:text-[#171616]"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">
                 <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
@@ -356,7 +342,10 @@ export default function Home() {
             </span>
           </a>
         </div>
-      
+
+        <div id="demo" className="mt-8 w-full">
+          <div className="mi-shots"><MiroHero /></div>
+        </div>
 
       </section>
 
@@ -416,7 +405,7 @@ export default function Home() {
               <div className="max-w-[520px]">
                 <p className="text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{step.detail}</p>
                 {step.note ? (
-                  <p className="mi-surface mt-3 rounded-[14px] bg-white px-4 py-2.5 text-[13px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  <p             className="mi-surface mt-3 rounded-[14px] bg-[#262626] px-4 py-2.5 text-[13px] leading-relaxed" style={{ color: "#969697" }}>
                     {step.note}
                   </p>
                 ) : null}
@@ -454,7 +443,7 @@ export default function Home() {
             <details key={question} data-reveal="" data-reveal-delay={Math.min(i * 50, 250)} className="group mi-faq-row" style={{ borderTop: "1px solid var(--hairline)" }} open={i === 0 ? true : undefined}>
               <summary
                 data-sound="toggle"
-                className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em] focus:outline-none focus-visible:ring-2 focus-visible:ring-black/70 focus-visible:ring-offset-2"
+                className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
                 style={{ color: "var(--text-primary)" }}
               >
                 {question}
@@ -485,7 +474,7 @@ export default function Home() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Created by Jinn on X"
-                className="mi-x rounded-[4px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-black/50 focus-visible:ring-offset-2"
+                className="mi-x rounded-[4px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2"
               >
                 Jinn
               </a>

@@ -1,34 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  /* Color tokens - Light theme on the gradient background.
-     --ink / --paper are kept for the dark notch demo, which overrides
-     the text/surface tokens locally to light-on-dark values. */
-  --ink: rgb(9, 10, 12);
-  --paper: rgb(247, 247, 245);
+  /* Color tokens - Dark theme on #171616 background. */
+  --ink: rgb(251, 250, 251);
+  --paper: rgb(23, 22, 22);
   --accent: rgb(199, 242, 132);
-  --text-primary: rgba(9, 10, 12, 0.92);
-  --text-secondary: rgba(9, 10, 12, 0.72);
-  /* 0.62 (was 0.56): small tertiary text sits at ~5.5:1 on the paper
-     background instead of 4.48:1, clearing WCAG AA for normal text. */
-  --text-tertiary: rgba(9, 10, 12, 0.62);
-  --text-on-light: rgb(12, 13, 15);
-  --surface-raised: rgb(255, 255, 255);
-  --hairline: rgba(9, 10, 12, 0.12);
-  --hairline-strong: rgba(9, 10, 12, 0.24);
-  --shadow-border: 0px 0px 0px 1px oklch(0 0 0 / 0.06), 0px 1px 2px -1px oklch(0 0 0 / 0.06), 0px 2px 4px 0px oklch(0 0 0 / 0.04);
-  --shadow-border-hover: 0px 0px 0px 1px oklch(0 0 0 / 0.08), 0px 1px 2px -1px oklch(0 0 0 / 0.08), 0px 2px 4px 0px oklch(0 0 0 / 0.06);
-  --image-outline: oklch(0 0 0 / 0.1);
+  --text-primary: #FBFAFB;
+  --text-secondary: #969697;
+  --text-tertiary: #969697;
+  --text-on-light: rgb(23, 22, 22);
+  --surface-raised: rgb(38, 37, 37);
+  --hairline: rgba(251, 250, 251, 0.12);
+  --hairline-strong: rgba(251, 250, 251, 0.24);
+  --shadow-border: 0px 0px 0px 1px oklch(1 0 0 / 0.06), 0px 1px 2px -1px oklch(0 0 0 / 0.4), 0px 2px 4px 0px oklch(0 0 0 / 0.3);
+  --shadow-border-hover: 0px 0px 0px 1px oklch(1 0 0 / 0.1), 0px 1px 2px -1px oklch(0 0 0 / 0.5), 0px 2px 4px 0px oklch(0 0 0 / 0.35);
+  --image-outline: oklch(1 0 0 / 0.1);
+}
+
+/* Display headline face (hero H1): Newsreader via next/font/google
+   (--font-display, loaded in app/layout.tsx). Newsreader is the free
+   stand-in for Season Mix (a paid Displaay typeface we don't own):
+   a warm, soft serif with real italics and optical sizing. All page
+   text now uses it (see the body font stack below); .mi-display just
+   pins the headline to the same face explicitly. */
+.mi-display {
+  font-family: var(--font-display), Georgia, serif;
+  font-optical-sizing: auto;
 }
 
 body {
-  /* Flat paper background. The desktop demo inside MiroHero carries its
-     own blue wallpaper, which is the single colour field on the page. */
-  background: var(--paper);
+  /* Dark background. */
+  background: #171616;
   color: var(--text-primary);
-  /* SF Pro first where available (Apple devices); Inter (loaded via
-     next/font) is the fallback everywhere else, e.g. Windows. */
-  font-family: "SF Pro Display", "SF Pro Text", "SF Pro", var(--font-inter), "Inter", system-ui, sans-serif;
+  /* Newsreader first for ALL page text (loaded via next/font/google
+     in layout.tsx as --font-display, self-hosted at build time so it
+     is production-safe). Inter is only a fallback if the Newsreader
+     variable somehow fails to resolve. Optical sizing is on, so the
+     small body/label sizes get Newsreader's text cut and the big
+     headline gets its display cut from the same variable font. */
+  font-family: var(--font-display), var(--font-inter), Georgia, serif;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -133,13 +143,40 @@ summary::marker {
    wallpaper inside the desktop is the colour field; the page ground
    stays flat paper. */
 .mi-shots {
-  --ss-shadow-hero: 0 24px 64px rgba(9, 10, 12, 0.18), 0 2px 8px rgba(9, 10, 12, 0.08);
+  /* Dark-page shadow: a light-theme shadow disappears on #171616, so the
+     demo frame now lifts off the page with a deep black shadow instead. */
+  --ss-shadow-hero: 0 24px 64px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 .mi-shot {
   box-shadow: var(--ss-shadow-hero);
 }
 .mi-shot__cap {
   color: var(--text-secondary);
+}
+
+/* Invisible hover wrapper around the demo notch shell: stands in for
+   the native window's hover padding so the 4px sliver is findable.
+   The padding-top is ISLAND_CONFIG.hoverZoneHeight (8px). */
+.miro-hit {
+  width: 420px;
+  max-width: 100%;
+  align-self: flex-start;
+  padding-top: 8px;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Demo-only: on a phase flip the browser fades the leaving layer out
+   (110ms) and the arriving layer in at the same instant, so the clock
+   ghosts twice mid-morph. Miro2's notch.css intends the layouts one
+   at a time ("never overlap"); delay the arriving layer by the
+   fade-out length so it lands only after the other has left. The
+   extra .notch-shell keeps this ahead of notch.css's shorthand. */
+.notch-root[data-phase="collapsed"] .notch-shell .island-collapsed,
+.notch-root[data-phase="expanded"] .notch-shell .island-expanded {
+  transition-delay: 110ms;
 }
 
 /* Button motion. Short ease-out on transform and opacity only.
@@ -180,7 +217,7 @@ summary::marker {
   border-radius: 999px;
   padding: 1px;
   overflow: hidden;
-  background: rgba(9, 10, 12, 0.14);
+  background: rgba(251, 250, 251, 0.14);
   box-shadow: var(--shadow-border);
 }
 .mi-beam-badge::before {
@@ -193,9 +230,9 @@ summary::marker {
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(9, 10, 12, 0.12) 28deg,
-    rgba(9, 10, 12, 0.9) 52deg,
-    rgba(9, 10, 12, 0.12) 76deg,
+    rgba(251, 250, 251, 0.12) 28deg,
+    rgba(251, 250, 251, 0.9) 52deg,
+    rgba(251, 250, 251, 0.12) 76deg,
     transparent 104deg,
     transparent 360deg
   );
@@ -211,7 +248,7 @@ summary::marker {
   align-items: center;
   gap: 8px;
   border-radius: 999px;
-  background: #fff;
+  background: #262626;
   padding: 6px 12px 6px 14px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -233,12 +270,12 @@ summary::marker {
 @media (hover: hover) {
   .mi-x:hover {
     color: var(--text-primary);
-    text-decoration-color: rgba(9, 10, 12, 0.45);
+    text-decoration-color: rgba(251, 250, 251, 0.45);
   }
 }
 
 .mi-chip {
-  border: 1px solid transparent;
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-border);
   transition-property: box-shadow, transform, opacity;
   transition-duration: 150ms;
@@ -251,7 +288,7 @@ summary::marker {
 }
 
 .mi-shots .mi-shot {
-  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline: 1px solid oklch(1 0 0 / 0.1);
   outline-offset: -1px;
 }
 
@@ -309,3 +346,81 @@ summary::marker {
   -webkit-tap-highlight-color: transparent;
 }
 
+
+/* Recreated primary/secondary buttons */
+.btn {
+  height: 50px;
+  padding: 0 21px;
+  border: 0;
+  border-radius: 12px;
+  font: 500 16px/1 var(--font-display), Georgia, serif;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 160ms ease-out, transform 120ms ease-out, box-shadow 160ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-primary {
+  background: #196bf9;
+  box-shadow:
+    inset 0 1px 0 #7fb0fd,
+    inset 0 0 0 1px #1344ed,
+    0 0 0 1px rgba(0, 0, 0, .4);
+}
+.btn-secondary {
+  background: #262626;
+  box-shadow:
+    inset 0 1px 0 #424242,
+    inset 0 0 0 1px #282828,
+    0 0 0 1px #0a0a0a;
+}
+.btn-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: #3a86ff;
+  }
+  .btn-secondary:hover {
+    background: #333333;
+  }
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Better hover for the blue Download for Windows button. */
+.mi-btn-download {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease-out, background-color 180ms ease-out;
+  will-change: transform;
+}
+@media (hover: hover) {
+  .mi-btn-download:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(24, 107, 248, 0.35);
+    opacity: 1;
+  }
+}
+.mi-btn-download:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 90ms;
+}
+
+/* Demo control chips, matched to the recreated .btn secondary button
+   (Newsreader 500 on #262626 — see .btn-secondary above). One shared class
+   for the live chips and the loading placeholder's invisible reserve
+   chips, so both rows wrap identically and mounting the real demo
+   never shifts the page (CLS). */
+.mi-demo-chip {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 500;
+}

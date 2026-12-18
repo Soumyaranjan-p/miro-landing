@@ -211,7 +211,7 @@ const HISTORY = {
   focusRounds: [4, 2, 4, 5, 0, 3, 4, 2],
   waterMl: [1400, 2000, 0, 1500, 900, null, 1800, 1200] as Array<number | null>,
   tasksDone: [3, 2, 3, 4, 0, 1, 3, 2],
-  claudeTotals: [980_000, 640_000, 1_100_000, 1_450_000, 0, 420_000, 860_000, 720_000],
+  tokenTotals: [980_000, 640_000, 1_100_000, 1_450_000, 0, 420_000, 860_000, 720_000],
   tracks: [13, 9, 12, 17, 0, 11, 14, 8],
 };
 
@@ -262,7 +262,7 @@ interface NotchModel {
   removeShelfItem: (id: string) => void;
   clearShelf: () => void;
   openShelfItem: (path: string, reveal?: boolean) => void;
-  setTyping: (active: boolean) => void;
+  setTyping: (active: boolean, source?: string) => void;
   /** Landing-only: files dropped on the demo notch land on the shelf. */
   shelfAdd: (
     items: Array<{
@@ -361,7 +361,13 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     // reachable and visible here.
     const pagesOrder = [...mock.notch.pagesOrder];
     pagesOrder.splice(pagesOrder.indexOf("settings"), 0, "system");
-    return { ...mock, notch: { ...mock.notch, pagesOrder } };
+    // Landing demo only: Miro2's preview snapshot starts a focus
+    // session running, which pins its countdown chip beside the
+    // collapsed clock — two times at once in the pill. Rest the
+    // timer like a fresh real install (clock alone); the chip still
+    // appears here once a session is started in the demo.
+    const focus = { ...mock.focus, running: false, endAtMs: 0, pausedMs: 0 };
+    return { ...mock, notch: { ...mock.notch, pagesOrder }, focus };
   });
   const [phase, setPhase] = useState<NotchPhase>("sliver");
   const [typingActive, setTypingActive] = useState(false);
@@ -934,7 +940,10 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     console.info(reveal ? "Reveal in Explorer:" : "Open:", path);
   }, []);
 
-  const setTyping = useCallback((active: boolean) => {
+  // The source label is Miro2's Rust-machine key; the browser hold only
+  // needs the boolean, so the label is accepted and ignored.
+  const setTyping = useCallback((active: boolean, _source?: string) => {
+    void _source;
     setTypingActive(active);
   }, []);
 
@@ -999,6 +1008,9 @@ export function NotchProvider({ children }: { children: ReactNode }) {
 
   const dismissDaySheetCard = useCallback(() => {
     setDaySheetState((current) => ({ ...current, card: null }));
+    // Preview parity with Miro2's model: dismissing sinks an expanded
+    // notch back to the sliver (the Rust machine collapses it there).
+    setPhase((current) => (current === "expanded" ? "sliver" : current));
   }, []);
 
   const saveDaySheetSettings = useCallback((settings: DaySheetSettings) => {
@@ -1025,20 +1037,35 @@ export function NotchProvider({ children }: { children: ReactNode }) {
         waterMl: snap ? snap.water.todayMl : null,
         tasksDone,
         tasksTotal: snap ? snap.todo.length : null,
-        claudeTokens: {
-          input: 496_000,
-          output: 248_000,
-          cacheCreation: 124_000,
-          cacheRead: 372_000,
-        },
-        claudeTotal: 1_240_000,
+        tokens: [
+          {
+            user: "you",
+            agent: "Claude Code",
+            model: "claude-sonnet-4-5",
+            input: 328_000,
+            output: 164_000,
+            cached: 328_000,
+            total: 820_000,
+          },
+          {
+            user: "you",
+            agent: "Codex",
+            model: "gpt-5-codex",
+            input: 168_000,
+            output: 84_000,
+            cached: 168_000,
+            total: 420_000,
+          },
+        ],
+        tokenTotal: 1_240_000,
+        tokensUnavailable: ["Cursor"],
         tracksPlayed,
         averages: {
           focusMs: averageOf(HISTORY.focusMinutes.map((m) => m * 60_000)),
           focusRounds: averageOf(HISTORY.focusRounds),
           waterMl: averageOf(HISTORY.waterMl),
           tasksDone: averageOf(HISTORY.tasksDone),
-          claudeTokens: averageOf(HISTORY.claudeTotals),
+          tokenTotal: averageOf(HISTORY.tokenTotals),
           tracksPlayed: averageOf(HISTORY.tracks),
         },
         consistencyActive: consistencyDays.filter(Boolean).length,

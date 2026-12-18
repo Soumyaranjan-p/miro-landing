@@ -169,7 +169,37 @@ export function subscribeNotchPrefs(
 }
 
 /* ── no-ops: in the real app these size/invoke through the Rust shell ──── */
+/* Signatures mirror Miro2's ipc/client so its UI files run verbatim; the
+   preview phase machine in model.tsx/Notch.tsx does the work instead. */
 
 export async function notchCardHeight(height: number | null): Promise<void> {
   void height;
+}
+
+export async function notchExpand(source = "unknown"): Promise<void> {
+  void source;
+}
+
+export async function notchCollapse(source = "unknown"): Promise<void> {
+  void source;
+}
+
+export async function notchFlash(holdMs: number): Promise<void> {
+  void holdMs;
+}
+
+export async function notchShellSettled(
+  widthPx: number,
+  heightPx: number,
+): Promise<void> {
+  void widthPx;
+  void heightPx;
+}
+
+export async function notchTyping(
+  active: boolean,
+  source = "unknown",
+): Promise<void> {
+  void active;
+  void source;
 }

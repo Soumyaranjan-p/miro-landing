@@ -11,27 +11,30 @@ import {
 
 import { useModel } from "../app/model";
 import { ISLAND_CONFIG } from "./islandConfig";
-import { springPresets } from "../motion/spring";
+import { prefersReducedMotion, springPresets } from "../motion/spring";
 import { useSpringDriver } from "../motion/useSpring";
+import { notchExpand, notchShellSettled } from "../ipc/client";
 import { DaySheetCard } from "./DaySheetCard";
 import { Island } from "./Island";
 import { TransientLayer } from "./TransientLayer";
+import { UpdatePrompt } from "./UpdatePrompt";
 import { VolumeHudFill } from "./VolumeHudFill";
 import { WifiHudPulse } from "./WifiHudPulse";
 
 /**
- * Landing adaptation of Miro2's Notch shell. The spring geometry and hover
- * machine are the original preview path (120ms intent rises in two stages;
- * leaving walks expanded → collapsed → sliver), plus the documented typing
- * hold, transient-event raise, and flash holds: a volume change, Wi-Fi
- * flip, or transient card raises the sliver to the pill and pins it past
- * the hide delay for a deadline, exactly as the Rust machine does. The
- * invisible hover wrapper stands in for the native window's hover padding
- * so the 4px sliver is findable.
+ * Miro2's Notch shell, run in its browser-preview path: the spring
+ * geometry (two springs writing width/height), the `.notch-shape`
+ * silhouette and the hover walk are verbatim from Miro2. What the Rust
+ * machine owns in the app — the typing hold, the transient/volume/Wi-Fi
+ * flash holds and the OS drag-and-drop stream — is replicated here for
+ * the landing demo, because a browser tab has no native shell doing it.
+ * The invisible `.miro-hit` wrapper (globals.css) stands in for the
+ * native window's hover padding so the 4px sliver is findable.
  */
 export default function Notch() {
   const {
     phase,
+    isPreview,
     setPreviewPhase,
     snapshot,
     wifi,
@@ -67,21 +70,69 @@ export default function Notch() {
     autoHideRef.current = autoHideDelayMs;
   }, [autoHideDelayMs]);
 
-  const applyRise = useCallback((element: HTMLElement, r: number) => {
-    element.style.setProperty("--r", r.toFixed(4));
-  }, []);
-  const applyExpand = useCallback((element: HTMLElement, e: number) => {
-    element.style.setProperty("--e", e.toFixed(4));
+  // §3/§4 — two springs own the shell: the rise spring grows it out of the
+  // sliver and the expand spring grows it to the full island. Their values
+  // are written straight to the shell's width and height, so every transition
+  // is one continuous animation and interruption is automatic: the springs
+  // keep their live values when the phase flips mid-flight.
+  const risen = phase === "collapsed" || phase === "expanded";
+  const riseTarget = risen ? 1 : 0;
+  const expandTarget = phase === "expanded" ? 1 : 0;
+  const riseTargetRef = useRef(riseTarget);
+  const expandTargetRef = useRef(expandTarget);
+  riseTargetRef.current = riseTarget;
+  expandTargetRef.current = expandTarget;
+  const lastSettledRef = useRef("");
+  const riseValueRef = useRef(0);
+  const expandValueRef = useRef(0);
+  const [hiddenGone, setHiddenGone] = useState(false);
+
+  const reportSettled = useCallback((element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    const width = Math.round(rect.width);
+    const height = Math.round(rect.height);
+    const key = `${width}x${height}`;
+    if (lastSettledRef.current === key) return;
+    lastSettledRef.current = key;
+    void notchShellSettled(width, height);
   }, []);
 
-  const risen = phase === "collapsed" || phase === "expanded";
-  const bindRise = useSpringDriver(risen ? 1 : 0, springPresets.island, applyRise, 0);
+  const applyRise = useCallback(
+    (element: HTMLElement, r: number) => {
+      riseValueRef.current = r;
+      element.style.height = `${(4 + 26 * r + 160 * expandValueRef.current).toFixed(2)}px`;
+      const riseRest = Math.abs(r - riseTargetRef.current) <= 0.0015;
+      const expandRest =
+        Math.abs(expandValueRef.current - expandTargetRef.current) <= 0.0015;
+      if (riseRest && expandRest) reportSettled(element);
+    },
+    [reportSettled],
+  );
+  const applyExpand = useCallback(
+    (element: HTMLElement, e: number) => {
+      element.style.width = `${(150 + 270 * e).toFixed(2)}px`;
+      element.style.height = `${(4 + 26 * riseValueRef.current + 160 * e).toFixed(2)}px`;
+      expandValueRef.current = e;
+      const expandRest = Math.abs(e - expandTargetRef.current) <= 0.0015;
+      const riseRest = Math.abs(riseValueRef.current - riseTargetRef.current) <= 0.0015;
+      if (expandRest && riseRest) reportSettled(element);
+    },
+    [reportSettled],
+  );
+  const bindRise = useSpringDriver(
+    riseTarget,
+    springPresets.island,
+    applyRise,
+    0,
+  );
   const bindExpand = useSpringDriver(
-    phase === "expanded" ? 1 : 0,
+    expandTarget,
     springPresets.island,
     applyExpand,
     0,
   );
+  // One stable ref drives both springs; an inline arrow would re-bind — and
+  // restart the springs from zero — on every render.
   const bindShell = useMemo(
     () => (node: HTMLElement | null) => {
       bindRise(node);
@@ -128,7 +179,8 @@ export default function Notch() {
   );
 
   /** The staged walk down: expanded → collapsed → sliver, unless a flash
-   *  hold, the pointer, or typing is keeping the notch up. */
+   *  hold, the pointer, or typing is keeping the notch up. The last step
+   *  uses the Settings auto-hide delay, as the Rust machine does. */
   const walkDown = useCallback(() => {
     if (typingRef.current || pointerInsideRef.current) return;
     const remaining = flashUntilRef.current - Date.now();
@@ -180,16 +232,35 @@ export default function Notch() {
     }
   }, [typingActive, walkDown]);
 
-  // A due Day Sheet card rises the notch once per day, exactly as in the app.
+  // Losing window focus while a field is focused (alt-tab, clicking another
+  // app) does not always fire blur on the field. Blur it here so the typing
+  // hold is released and the notch can collapse again.
+  useEffect(() => {
+    const onBlur = () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active.closest(".notch-shell")) {
+        active.blur();
+      }
+    };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, []);
+
+  // A due Day Sheet card rises the notch once per day. Collapsing it by
+  // hand does not re-raise it: the same card date is never auto-shown
+  // twice. A hidden notch (fullscreen, hotkey) is never forced open;
+  // the card waits for the next natural expansion or launch.
   const autoShownRef = useRef<string | null>(null);
   const cardDate = daySheet.card?.date ?? null;
+  const cardIsCurrent = daySheet.card?.isCurrentDay ?? false;
   useEffect(() => {
     if (!cardDate) return;
     if (cardDate === autoShownRef.current) return;
     if (phase !== "sliver" && phase !== "collapsed") return;
     autoShownRef.current = cardDate;
-    setPreviewPhase("expanded");
-  }, [cardDate, phase, setPreviewPhase]);
+    if (isPreview) setPreviewPhase("expanded");
+    else void notchExpand("daysheet-auto");
+  }, [cardDate, cardIsCurrent, phase, isPreview, setPreviewPhase]);
 
   // Flash holds (Rust deadlines mirrored): charger/BT cards hold the pill
   // for their card plus slack; a volume change holds it 2600ms; a Wi-Fi
@@ -236,27 +307,24 @@ export default function Notch() {
     raiseFlash(3_400);
   }, [wifi, raiseFlash]);
 
-  // Hidden keeps the shell mounted for one beat while the springs shrink
-  // it away (120ms, 1ms reduced-motion), instead of cutting straight to
-  // nothing — the same settle Miro2's shell does before returning null.
-  const [gone, setGone] = useState(false);
   useEffect(() => {
     if (phase !== "hidden") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- shell unmounts one beat after hide; reappearing clears the latch.
-      setGone(false);
+      setHiddenGone(false);
       return;
     }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setGone(true), reduced ? 1 : 120);
+    if (hiddenGone) return;
+    const delay = prefersReducedMotion() ? 1 : 120;
+    const timer = window.setTimeout(() => setHiddenGone(true), delay);
     return () => window.clearTimeout(timer);
-  }, [phase]);
+  }, [phase, hiddenGone]);
 
-  if (phase === "hidden" && gone) return null;
+  if (phase === "hidden" && hiddenGone) return null;
 
   const rise = () => setPreviewPhase("collapsed");
 
   const onEnter = () => {
     pointerInsideRef.current = true;
+    if (!isPreview) return;
     clearTimers();
     // Re-entering during the leave grace keeps the island expanded;
     // forcing it through collapsed first reads as a visible dip.
@@ -271,6 +339,7 @@ export default function Notch() {
 
   const onLeave = () => {
     pointerInsideRef.current = false;
+    if (!isPreview) return;
     // Typing hold: an active input keeps the notch up mid-sentence.
     if (typingActive) return;
     clearTimers();
@@ -279,13 +348,22 @@ export default function Notch() {
 
   const onPointerDown = () => {
     pointerInsideRef.current = true;
+    if (!isPreview) {
+      // Click-to-expand goes through the Rust machine so the window and the
+      // phase move together. The sliver counts too: a click there is the
+      // deliberate gesture the README promises ("a click opens it directly"),
+      // and waiting for the hover to reach the collapsed pill first meant a
+      // click-and-move-down did nothing at all.
+      if (phase === "collapsed" || phase === "sliver") void notchExpand("notch-click");
+      return;
+    }
     clearTimers();
     if (phase === "collapsed" || phase === "sliver") setPreviewPhase("expanded");
   };
 
-  // OS drag-and-drop (simulated with real browser drag events): entering
-  // the notch expands it onto the shelf page and lights the drop target;
-  // the drop lands its files/text on the shelf.
+  // Browser drag-and-drop stands in for the OS stream: entering the notch
+  // expands it onto the shelf page and lights the drop target; the drop
+  // lands its files/text on the shelf.
   const onDragEnter = (event: ReactDragEvent) => {
     event.preventDefault();
     dragCounterRef.current += 1;
@@ -352,30 +430,23 @@ export default function Notch() {
         onDrop={onDrop}
       >
         <div className="notch-shell" ref={bindShell}>
+          <div className="notch-shape" aria-hidden="true" />
           <Island />
           {daySheet.card && phase === "expanded" && <DaySheetCard />}
           <TransientLayer />
+          <UpdatePrompt />
+          <VolumeHudFill
+            level={snapshot?.volume.volume ?? 0}
+            muted={snapshot?.volume.muted ?? false}
+          />
+          {wifi && wifiAnnounce && (
+            <WifiHudPulse
+              connected={wifi.connected}
+              networkName={wifi.ssid ?? ""}
+            />
+          )}
         </div>
       </div>
-      <VolumeHudFill
-        level={snapshot.volume.volume}
-        muted={snapshot.volume.muted}
-      />
-      {wifi && wifiAnnounce && (
-        <WifiHudPulse connected={wifi.connected} networkName={wifi.ssid ?? ""} />
-      )}
-      <style>{`
-        .miro-hit {
-          width: 420px;
-          max-width: 100%;
-          align-self: flex-start;
-          padding-top: ${ISLAND_CONFIG.hoverZoneHeight}px;
-          display: flex;
-          justify-content: center;
-          cursor: pointer;
-          pointer-events: auto;
-        }
-      `}</style>
     </div>
   );
 }

@@ -23,7 +23,6 @@ import Lenis from "lenis";
  *     const cleanups = [
  *       initSmoothScroll(),
  *       initReveal(),
- *       initScrollProgress(barRef.current),
  *     ];
  *     return () => cleanups.forEach((cleanup) => cleanup());
  *   }, []);
@@ -177,46 +176,6 @@ export function initReveal(): () => void {
   });
 
   return () => observer.disconnect();
-}
-
-/* ── scroll progress bar ───────────────────────────────────────────────── */
-
-/**
- * Drive a 2px progress line from the scroll position:
- * `transform: scaleX(progress)`, origin-left. Uses Lenis's scroll
- * event when Lenis is running, a passive native scroll listener
- * otherwise (e.g. reduced motion, where Lenis is off but the bar
- * can still track position without any smoothing).
- */
-export function initScrollProgress(
-  element: HTMLElement | null,
-): () => void {
-  if (typeof window === "undefined" || !element) return () => undefined;
-
-  let lastProgress = -1;
-  const update = () => {
-    const instance = getLenis();
-    const progress = instance
-      ? instance.progress
-      : (() => {
-          const limit =
-            document.documentElement.scrollHeight - window.innerHeight;
-          return limit > 0 ? window.scrollY / limit : 0;
-        })();
-    const clamped = Math.min(1, Math.max(0, progress));
-    if (clamped === lastProgress) return;
-    lastProgress = clamped;
-    element.style.transform = `scaleX(${clamped})`;
-  };
-
-  update();
-
-  if (lenis) {
-    const unsubscribe = lenis.on("scroll", update);
-    return unsubscribe;
-  }
-  window.addEventListener("scroll", update, { passive: true });
-  return () => window.removeEventListener("scroll", update);
 }
 
 /* ── subtle parallax ───────────────────────────────────────────────────── */
