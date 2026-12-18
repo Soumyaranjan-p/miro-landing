@@ -109,11 +109,40 @@ html.js [data-reveal].is-revealed {
     transform: translateX(-50%);
   }
 }
+/* Edge fade so items dissolve into the page ground instead of
+   clipping hard at the viewport edge. */
+.mi-marquee {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 72px,
+    black calc(100% - 72px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 72px,
+    black calc(100% - 72px),
+    transparent
+  );
+}
 .mi-marquee-track {
   animation: mi-marquee 36s linear infinite;
 }
-.mi-marquee:hover .mi-marquee-track {
-  animation-play-state: paused;
+/* Items recolor on hover via currentColor (icon included); the track
+   pauses while hovering. Hover-only looks stay behind hover:hover so
+   they never latch on touch devices. */
+.mi-marquee-item {
+  transition: color 150ms ease-out;
+}
+@media (hover: hover) {
+  .mi-marquee:hover .mi-marquee-track {
+    animation-play-state: paused;
+  }
+  .mi-marquee-item:hover {
+    color: var(--text-primary);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .mi-marquee-track {
@@ -423,4 +452,9 @@ summary::marker {
 .mi-demo-chip {
   font-family: var(--font-display), Georgia, serif;
   font-weight: 500;
+}
+
+/* Brand orange for primary CTAs (GetMiroButton): bg-accentFlame etc. */
+@theme {
+  --color-accentFlame: #EC550B;
 }

@@ -4,14 +4,26 @@
 
 import {
   useEffect,
-  useRef,
   useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX, type LucideProps } from "lucide-react";
+import {
+  FileIcon,
+  FocusIcon,
+  LayoutsIcon,
+  MusicIcon,
+  SettingsIcon,
+  SystemIcon,
+  TodoIcon,
+  UsageIcon,
+  WaterIcon,
+  WidgetsIcon,
+} from "./miro/ui/icons";
 import MiroHero from "./components/MiroHero";
+import GetMiroButton from "./components/GetMiroButton";
 import { BorderBeam } from "border-beam";
 import {
   initParallax,
@@ -50,18 +62,20 @@ const SECTION_ROUTES: Record<string, string> = {
   "/how": "how",
 };
 
-/** Every page in the strip, drifting by in the marquee under the hero. */
-const MARQUEE_ITEMS = [
-  "Now Playing",
-  "Widgets",
-  "AI Usage",
-  "Focus",
-  "Water",
-  "Layouts",
-  "To-do",
-  "System",
-  "Settings",
-  "Day Sheet",
+/** Every page in the strip, drifting by in the marquee under the hero.
+    Icons come from the app's own set (miro/ui/icons) so the marquee
+    speaks the product's icon language. */
+const MARQUEE_ITEMS: Array<{ label: string; Icon: React.ComponentType<LucideProps> }> = [
+  { label: "Now Playing", Icon: MusicIcon },
+  { label: "Widgets", Icon: WidgetsIcon },
+  { label: "AI Usage", Icon: UsageIcon },
+  { label: "Focus", Icon: FocusIcon },
+  { label: "Water", Icon: WaterIcon },
+  { label: "Layouts", Icon: LayoutsIcon },
+  { label: "To-do", Icon: TodoIcon },
+  { label: "System", Icon: SystemIcon },
+  { label: "Settings", Icon: SettingsIcon },
+  { label: "Day Sheet", Icon: FileIcon },
 ];
 
 const BEHAVIOUR: Array<[string, string]> = [
@@ -266,18 +280,18 @@ export default function Home() {
                 <VolumeX size={16} aria-hidden="true" />
               )}
             </button>
-            <a
+            <GetMiroButton
               href={RELEASES}
               target="_blank"
               rel="noopener noreferrer"
               data-sound="click"
-              className="mi-btn mi-icon-start inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-[#186BF8] text-[14px] font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 sm:mi-icon-start"
+              className="shrink-0"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
                 <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
               </svg>
               Get Miro
-            </a>
+            </GetMiroButton>
           </div>
         </nav>
       </header>
@@ -312,35 +326,28 @@ export default function Home() {
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <a
+          <GetMiroButton
             href={RELEASES}
             target="_blank"
             rel="noopener noreferrer"
             data-sound="click"
-            className="mi-btn mi-btn-download group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-[#186BF8] py-3 ps-[22px] pe-6 text-[15px] leading-5 font-semibold text-white shadow-[0_10px_28px_rgba(24,107,248,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0 transition-transform duration-200 group-hover:-translate-y-px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0">
               <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
             </svg>
             Download for Windows
-          </a>
-          <a
+          </GetMiroButton>
+          <GetMiroButton
+            variant="secondary"
             href="/how"
             data-sound="click"
             onClick={(event) => goSection(event, "how", "/how")}
-            className="mi-surface mi-btn group inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-[#262626] py-[9px] ps-5 pe-1.5 text-[15px] leading-5 font-medium hover:bg-[rgba(251,250,251,0.05)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
-            style={{ color: "#FBFAFB" }}
           >
             See how it works
-            <span
-              aria-hidden="true"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 transition-colors duration-300 group-hover:bg-white group-hover:text-[#171616]"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">
-                <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
-              </svg>
-            </span>
-          </a>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+              <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
+            </svg>
+          </GetMiroButton>
         </div>
 
         <div id="demo" className="mt-8 w-full">
@@ -357,21 +364,24 @@ export default function Home() {
         className="mi-marquee overflow-hidden border-t py-4"
         style={{ borderColor: "var(--hairline)" }}
       >
-        <span className="sr-only">Pages: {MARQUEE_ITEMS.join(", ")}</span>
+        <span className="sr-only">Pages: {MARQUEE_ITEMS.map((item) => item.label).join(", ")}</span>
         <div
           aria-hidden="true"
           className="mi-marquee-track flex w-max items-center gap-8 pr-8"
         >
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, index) => (
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map(({ label, Icon }, index) => (
             <span
               key={index}
-              className="flex items-center gap-8 text-[13px] font-medium tracking-[0.08em] whitespace-nowrap uppercase"
+              className="mi-marquee-item flex items-center gap-6 text-[13px] font-medium tracking-[0.08em] whitespace-nowrap uppercase"
               style={{ color: "var(--text-secondary)" }}
             >
-              {item}
+              <span className="flex items-center gap-1.5">
+                <Icon size={14} strokeWidth={2} absoluteStrokeWidth aria-hidden="true" />
+                {label}
+              </span>
               <span
                 aria-hidden="true"
-                className="h-1 w-1 rounded-full"
+                className="h-[3px] w-[3px] shrink-0 rounded-full opacity-60"
                 style={{ background: "var(--text-tertiary)" }}
               />
             </span>
