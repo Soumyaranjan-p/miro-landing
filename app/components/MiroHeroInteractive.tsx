@@ -58,7 +58,7 @@ export default function MiroHeroInteractive() {
           style={{
             aspectRatio: `${STAGE_W} / ${STAGE_H}`,
             background:
-              "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
+              "radial-gradient(800px 500px at 80% 90%, rgba(59,130,246,.35), transparent 60%), linear-gradient(155deg,#1f2937,#0b1220)",
           }}
           aria-label="Interactive Miro notch demo. Simulated system data."
         >
@@ -91,11 +91,7 @@ const DEMO_TASKS = [
 function DemoControls() {
   const {
     phase,
-    power,
-    bluetooth,
     wifi,
-    toggleCharging,
-    toggleBluetooth,
     toggleWifi,
     cycleMusic,
     useAITokens: spendAITokens,
@@ -109,7 +105,6 @@ function DemoControls() {
   } = useModel();
   const taskIndexRef = useRef(0);
 
-  const btOn = (bluetooth?.devices ?? []).some((device) => device.connected);
   const wifiOn = !!wifi?.connected;
   const playing = !!snapshot.media?.playing;
   const trackTitle = snapshot.media?.title ?? "Nothing playing";
@@ -134,22 +129,6 @@ function DemoControls() {
             : phase === "expanded"
               ? "Close Miro"
               : "Open Miro"}
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={toggleCharging}
-        >
-          {power?.charging ? "Unplug charger" : "Plug in charger"}
-        </button>
-        <button
-          type="button"
-          className={chip}
-          style={chipStyle}
-          onClick={toggleBluetooth}
-        >
-          {btOn ? "Disconnect Pixel Buds" : "Connect Pixel Buds"}
         </button>
         <button
           type="button"

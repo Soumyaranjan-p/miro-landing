@@ -27,7 +27,6 @@ import {
   PlayIcon,
   PreviousIcon,
   SettingsIcon,
-  SystemIcon,
   TodoIcon,
   UsageIcon,
   VolumeHighIcon,
@@ -45,7 +44,6 @@ import { LayoutChooser } from "../layout/LayoutChooser";
 // the app has is reachable here. ShelfPage is the drop target shown
 // while a browser drag is over the notch; at rest the tab opens Layouts.
 import { ShelfPage } from "./pages/ShelfPage";
-import { SystemPage } from "./pages/SystemPage";
 import { TodoPage } from "./pages/TodoPage";
 import { UsagePage } from "./pages/UsagePage";
 import { WaterPage } from "./pages/WaterPage";
@@ -75,7 +73,6 @@ const PAGE_ICONS: Record<PageId, ComponentType<LucideProps>> = {
   water: WaterIcon,
   shelf: LayoutsIcon,
   todo: TodoIcon,
-  system: SystemIcon,
   settings: SettingsIcon,
 };
 
@@ -106,8 +103,6 @@ function IslandPageView({
       return dragActive ? <ShelfPage /> : <LayoutChooser embed />;
     case "todo":
       return <TodoPage />;
-    case "system":
-      return <SystemPage />;
     case "settings":
       return <SettingsPage />;
     default:
@@ -249,13 +244,11 @@ function BatteryRing() {
   const radius = 8; // (18 − 2) / 2
   const circumference = 2 * Math.PI * radius;
   const percent = power?.batteryPercent ?? null;
-  const charging = power?.charging ?? false;
   const offset = circumference * (1 - clamp01((percent ?? 0) / 100));
 
   return (
     <div
       className="island-ring"
-      data-charging={charging ? "true" : undefined}
       aria-hidden="true"
     >
       <svg viewBox="0 0 18 18">
@@ -269,11 +262,6 @@ function BatteryRing() {
           strokeDashoffset={offset}
         />
       </svg>
-      <span className="island-bolt" data-charging={charging ? "true" : undefined}>
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
-        </svg>
-      </span>
     </div>
   );
 }

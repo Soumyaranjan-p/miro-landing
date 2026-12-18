@@ -11,7 +11,7 @@ import type {
  * The landing page runs the real Miro components with no native shell, so
  * every command that would talk to Rust is either backed by the in-memory
  * store below (usage settings, notch prefs) or a no-op. System data shown
- * through the demo (battery, Wi-Fi, Bluetooth, media) is simulated state in
+ * through the demo (battery, Wi-Fi, media) is simulated state in
  * `app/model.tsx`, clearly labelled as simulated outside the notch UI.
  */
 export const isTauri = false;

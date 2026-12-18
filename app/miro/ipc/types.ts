@@ -7,7 +7,6 @@ export type PageId =
   | "water"
   | "shelf"
   | "todo"
-  | "system"
   | "settings";
 
 export type NotchPhase = "sliver" | "collapsed" | "expanded" | "hidden";
@@ -278,20 +277,6 @@ export interface SystemState {
 }
 
 export interface PowerState {
-  /** True while the charger is connected. */
-  charging: boolean;
   /** 0-100; null when the machine has no battery (desktop). */
   batteryPercent: number | null;
-}
-
-export interface BluetoothDeviceState {
-  id: string;
-  name: string;
-  /** 0-100 when the device reports it; null when it does not. */
-  batteryPercent: number | null;
-  connected: boolean;
-}
-
-export interface BluetoothState {
-  devices: BluetoothDeviceState[];
 }

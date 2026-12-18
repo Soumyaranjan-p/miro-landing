@@ -16,7 +16,6 @@ import { useSpringDriver } from "../motion/useSpring";
 import { notchExpand, notchShellSettled } from "../ipc/client";
 import { DaySheetCard } from "./DaySheetCard";
 import { Island } from "./Island";
-import { TransientLayer } from "./TransientLayer";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { VolumeHudFill } from "./VolumeHudFill";
 import { WifiHudPulse } from "./WifiHudPulse";
@@ -41,8 +40,6 @@ export default function Notch() {
     wifiAnnounce,
     autoHideDelayMs,
     daySheet,
-    power,
-    bluetooth,
     typingActive,
     expandNotch,
     setDragActive,
@@ -262,28 +259,8 @@ export default function Notch() {
     else void notchExpand("daysheet-auto");
   }, [cardDate, cardIsCurrent, phase, isPreview, setPreviewPhase]);
 
-  // Flash holds (Rust deadlines mirrored): charger/BT cards hold the pill
-  // for their card plus slack; a volume change holds it 2600ms; a Wi-Fi
-  // flip holds it 3400ms. The first read never counts as an event.
-  const prevChargingRef = useRef<boolean | null>(null);
-  useEffect(() => {
-    const charging = power?.charging ?? false;
-    const prev = prevChargingRef.current;
-    prevChargingRef.current = charging;
-    if (prev === null || prev === charging || !charging) return;
-    raiseFlash(3_400);
-  }, [power, raiseFlash]);
-
-  const prevBtRef = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const ids = new Set((bluetooth?.devices ?? []).map((d) => d.id));
-    const prev = prevBtRef.current;
-    prevBtRef.current = ids;
-    if (!prev) return;
-    const changed =
-      [...ids].some((id) => !prev.has(id)) || [...prev].some((id) => !ids.has(id));
-    if (changed) raiseFlash(3_800);
-  }, [bluetooth, raiseFlash]);
+  // Flash holds (Rust deadlines mirrored): a volume change holds it 2600ms;
+  // a Wi-Fi flip holds it 3400ms. The first read never counts as an event.
 
   const prevVolumeRef = useRef<{ level: number; muted: boolean } | null>(null);
   useEffect(() => {
@@ -433,7 +410,6 @@ export default function Notch() {
           <div className="notch-shape" aria-hidden="true" />
           <Island />
           {daySheet.card && phase === "expanded" && <DaySheetCard />}
-          <TransientLayer />
           <UpdatePrompt />
           <VolumeHudFill
             level={snapshot?.volume.volume ?? 0}

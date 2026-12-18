@@ -21,7 +21,6 @@ export const PAGE_LABELS: Record<PageId, string> = {
   water: "Water",
   shelf: "Layouts",
   todo: "To-do",
-  system: "System",
   settings: "Settings",
 };
 
@@ -34,7 +33,6 @@ export const PAGE_SHORT_LABELS: Record<PageId, string> = {
   water: "Water",
   shelf: "Layouts",
   todo: "To-do",
-  system: "System",
   settings: "Settings",
 };
 

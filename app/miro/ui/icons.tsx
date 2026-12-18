@@ -1,7 +1,6 @@
 import {
   AlignLeft,
   Captions,
-  BatteryCharging,
   Check,
   ChevronDown,
   ChevronUp,
@@ -13,7 +12,6 @@ import {
   FolderOpen,
   Gauge,
   HardDrive,
-  Headphones,
   LayoutGrid,
   ListTodo,
   Link2,
@@ -89,9 +87,7 @@ export const UpdateDownloadIcon = miroIcon(Download);
 export const UpdateRetryIcon = miroIcon(RotateCw);
 export const PencilIcon = miroIcon(Pencil);
 
-/* Transient state icons — charger, headphones, Wi-Fi. Same set, same stroke. */
-export const ChargingIcon = miroIcon(BatteryCharging);
-export const HeadphonesIcon = miroIcon(Headphones);
+/* Transient state icons — Wi-Fi. Same set, same stroke. */
 export const WifiIcon = miroIcon(Wifi);
 export const WifiOffIcon = miroIcon(WifiOff);
 export const ChevronUpIcon = miroIcon(ChevronUp);

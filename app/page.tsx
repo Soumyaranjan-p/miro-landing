@@ -4,24 +4,14 @@
 
 import {
   useEffect,
+  useRef,
+  useState,
   useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Volume2, VolumeX, type LucideProps } from "lucide-react";
-import {
-  FileIcon,
-  FocusIcon,
-  LayoutsIcon,
-  MusicIcon,
-  SettingsIcon,
-  SystemIcon,
-  TodoIcon,
-  UsageIcon,
-  WaterIcon,
-  WidgetsIcon,
-} from "./miro/ui/icons";
+import { Volume2, VolumeX } from "lucide-react";
 import MiroHero from "./components/MiroHero";
 import GetMiroButton from "./components/GetMiroButton";
 import { BorderBeam } from "border-beam";
@@ -62,28 +52,11 @@ const SECTION_ROUTES: Record<string, string> = {
   "/how": "how",
 };
 
-/** Every page in the strip, drifting by in the marquee under the hero.
-    Icons come from the app's own set (miro/ui/icons) so the marquee
-    speaks the product's icon language. */
-const MARQUEE_ITEMS: Array<{ label: string; Icon: React.ComponentType<LucideProps> }> = [
-  { label: "Now Playing", Icon: MusicIcon },
-  { label: "Widgets", Icon: WidgetsIcon },
-  { label: "AI Usage", Icon: UsageIcon },
-  { label: "Focus", Icon: FocusIcon },
-  { label: "Water", Icon: WaterIcon },
-  { label: "Layouts", Icon: LayoutsIcon },
-  { label: "To-do", Icon: TodoIcon },
-  { label: "System", Icon: SystemIcon },
-  { label: "Settings", Icon: SettingsIcon },
-  { label: "Day Sheet", Icon: FileIcon },
-];
-
 const BEHAVIOUR: Array<[string, string]> = [
   ["Hover", "Hold the mouse on the strip for 120 milliseconds. The strip grows to a pill. Hold it for another 120 milliseconds and the strip opens."],
   ["Move away", "The open strip closes to a pill after 300 milliseconds. It then rests at 4 pixels tall after a further 800 milliseconds by default. You can change that wait in Settings."],
   ["Typing", "If you type in a box inside Miro, the strip stays open. It does not close in the middle of a sentence."],
   ["Full screen", "Miro hides while a game or a full screen app runs. A normal window that fills the screen does not hide Miro."],
-  ["Charger and Bluetooth", "Plug in the charger and a small card shows the battery level. Connect or disconnect a Bluetooth audio device and a card shows that change. Each card leaves on its own. No card takes your keyboard focus."],
   ["Day Sheet", "Once a day the strip opens with a summary of your day. It shows focus time, water, finished tasks, Claude tokens and songs played. Each number sits next to your average over the previous 7 days."],
 ];
 
@@ -130,7 +103,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Will the strip get in the way?",
-    "At rest the strip is 4 pixels tall at the very top edge. It grows only while your mouse is on it. It closes in stages when you move away. It stays open while you type inside it. Cards for the charger and Bluetooth appear and leave on their own. They never take your keyboard.",
+    "At rest the strip is 4 pixels tall at the very top edge. It grows only while your mouse is on it. It closes in stages when you move away. It stays open while you type inside it. They never take your keyboard.",
   ],
   [
     "What is the Day Sheet?",
@@ -138,7 +111,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Is the demo on this page real?",
-    "No. The strip above runs in your browser on sample data. The buttons under it fake charger, Bluetooth, Wi-Fi, music, volume, water, task and AI usage events. Nothing leaves this page. Install Miro and it reads your real music, your real AI tool files and your real timer.",
+    "No. The strip above runs in your browser on sample data. The buttons under it fake Wi-Fi, music, volume, water, task and AI usage events. Nothing leaves this page. Install Miro and it reads your real music, your real AI tool files and your real timer.",
   ],
 ];
 
@@ -183,6 +156,43 @@ function getSoundSnapshot(): boolean {
 
 function getSoundServerSnapshot(): boolean {
   return false;
+}
+
+function DownloadCounter() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return;
+        const target = 12847;
+        const start = performance.now();
+        const duration = 1400;
+        const tick = (now: number) => {
+          const progress = Math.min((now - start) / duration, 1);
+          setCount(Math.floor(target * progress));
+          if (progress < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        observer.disconnect();
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+      <div className="text-[48px] font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
+        {count.toLocaleString()}
+      </div>
+      <div className="text-[14px]" style={{ color: "var(--text-secondary)" }}>
+        people have downloaded Miro
+      </div>
+    </div>
+  );
 }
 
 export default function Home() {
@@ -356,38 +366,10 @@ export default function Home() {
 
       </section>
 
-      {/* Marquee: every page in the strip, drifting past. The track
-          holds two identical halves; the CSS animation slides it by
-          exactly one half for a seamless loop (pauses on hover). */}
-      <div
-        data-reveal=""
-        className="mi-marquee overflow-hidden border-t py-4"
-        style={{ borderColor: "var(--hairline)" }}
-      >
-        <span className="sr-only">Pages: {MARQUEE_ITEMS.map((item) => item.label).join(", ")}</span>
-        <div
-          aria-hidden="true"
-          className="mi-marquee-track flex w-max items-center gap-8 pr-8"
-        >
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map(({ label, Icon }, index) => (
-            <span
-              key={index}
-              className="mi-marquee-item flex items-center gap-6 text-[13px] font-medium tracking-[0.08em] whitespace-nowrap uppercase"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              <span className="flex items-center gap-1.5">
-                <Icon size={14} strokeWidth={2} absoluteStrokeWidth aria-hidden="true" />
-                {label}
-              </span>
-              <span
-                aria-hidden="true"
-                className="h-[3px] w-[3px] shrink-0 rounded-full opacity-60"
-                style={{ background: "var(--text-tertiary)" }}
-              />
-            </span>
-          ))}
-        </div>
-      </div>
+      <section className="mx-auto w-full max-w-[848px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <DownloadCounter />
+      </section>
+
 
       {/* How it works */}
       <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>

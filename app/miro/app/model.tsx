@@ -14,13 +14,11 @@ import {
 import {
   createMockSnapshot,
   driftSystemState,
-  mockBluetoothState,
   mockPowerState,
   mockSystemState,
 } from "../ipc/mock";
 import type {
   AppSnapshot,
-  BluetoothState,
   DaySheetCard,
   DaySheetSettings,
   DaySheetState,
@@ -232,7 +230,6 @@ interface NotchModel {
   isPreview: boolean;
   system: SystemState | null;
   power: PowerState | null;
-  bluetooth: BluetoothState | null;
   wifi: WifiState | null;
   now: number;
   dragActive: boolean;
@@ -294,8 +291,6 @@ export interface SimExtras {
     gap: number,
   ) => { moved: number; unfit: string[]; found: number };
   restoreSimLayout: () => number;
-  toggleCharging: () => void;
-  toggleBluetooth: () => void;
   toggleWifi: () => void;
   /** Landing-only: cycle the simulated player (pause / next track) and spend AI tokens. */
   cycleMusic: () => void;
@@ -360,7 +355,6 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     // but the demo enables it (before Settings) so every page is
     // reachable and visible here.
     const pagesOrder = [...mock.notch.pagesOrder];
-    pagesOrder.splice(pagesOrder.indexOf("settings"), 0, "system");
     // Landing demo only: Miro2's preview snapshot starts a focus
     // session running, which pins its countdown chip beside the
     // collapsed clock — two times at once in the pill. Rest the
@@ -372,7 +366,6 @@ export function NotchProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<NotchPhase>("sliver");
   const [typingActive, setTypingActive] = useState(false);
   const [power, setPower] = useState<PowerState>(() => mockPowerState());
-  const [bluetooth, setBluetooth] = useState<BluetoothState>(() => mockBluetoothState());
   const [wifi, setWifi] = useState<WifiState | null>({
     connected: true,
     ssid: "Miro Home 5G",
@@ -421,10 +414,9 @@ export function NotchProvider({ children }: { children: ReactNode }) {
         current.batteryPercent === null
           ? current
           : {
-              charging: current.charging,
               batteryPercent: Math.min(
                 100,
-                Math.max(5, current.batteryPercent + (current.charging ? 1 : -1)),
+                Math.max(5, current.batteryPercent - 1),
               ),
             },
       );
@@ -949,18 +941,6 @@ export function NotchProvider({ children }: { children: ReactNode }) {
 
   /* ── simulated OS events ────────────────────────────────────────────── */
 
-  const toggleCharging = useCallback(() => {
-    setPower((current) => ({ ...current, charging: !current.charging }));
-  }, []);
-
-  const toggleBluetooth = useCallback(() => {
-    setBluetooth((current) =>
-      current.devices.some((device) => device.connected)
-        ? { devices: [] }
-        : mockBluetoothState(),
-    );
-  }, []);
-
   const toggleWifi = useCallback(() => {
     setWifiAnnounce(true);
     setWifi((current) =>
@@ -997,10 +977,8 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     setAirplaneMode((on) => {
       if (!on) {
         setWifi({ connected: false, ssid: null });
-        setBluetooth({ devices: [] });
       } else {
         setWifi({ connected: true, ssid: "Miro Home 5G" });
-        setBluetooth(mockBluetoothState());
       }
       return !on;
     });
@@ -1225,7 +1203,6 @@ export function NotchProvider({ children }: { children: ReactNode }) {
       isPreview: true,
       system: systemState,
       power,
-      bluetooth,
       wifi,
       now,
       dragActive,
@@ -1271,8 +1248,6 @@ export function NotchProvider({ children }: { children: ReactNode }) {
       moveSimWindow,
       applySimLayout,
       restoreSimLayout,
-      toggleCharging,
-      toggleBluetooth,
       toggleWifi,
       cycleMusic,
       useAITokens,
@@ -1290,7 +1265,6 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     systemState,
     dragActive,
     power,
-    bluetooth,
     wifi,
     daySheetState,
     dismissDaySheetCard,
@@ -1334,8 +1308,6 @@ export function NotchProvider({ children }: { children: ReactNode }) {
     moveSimWindow,
     applySimLayout,
     restoreSimLayout,
-    toggleCharging,
-    toggleBluetooth,
     toggleWifi,
     cycleMusic,
     useAITokens,

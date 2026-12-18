@@ -1,6 +1,5 @@
 import type {
   AppSnapshot,
-  BluetoothState,
   DaySheetCard,
   DaySheetSettings,
   DaySheetState,
@@ -109,7 +108,7 @@ export function driftSystemState(current: SystemState): SystemState {
 }
 
 export function mockPowerState(): PowerState {
-  return { charging: false, batteryPercent: 76 };
+  return { batteryPercent: 76 };
 }
 
 /**
@@ -124,14 +123,6 @@ export function mockWifiState(): WifiState {
     // A non-browser tab (tests) keeps the default name.
   }
   return { connected: true, ssid };
-}
-
-export function mockBluetoothState(): BluetoothState {
-  return {
-    devices: [
-      { id: "bt-a", name: "Pixel Buds Pro", batteryPercent: 68, connected: true },
-    ],
-  };
 }
 
 /** `?water=nogoal` rehearses the first-use goal prompt in a browser tab. */

@@ -29,7 +29,7 @@ function DemoPlaceholder() {
         style={{
           aspectRatio: "800 / 360",
           background:
-            "radial-gradient(800px 500px at 80% 90%, rgba(43,108,196,.5), transparent 60%), linear-gradient(155deg,#0e3270,#040c26)",
+            "radial-gradient(800px 500px at 80% 90%, rgba(59,130,246,.35), transparent 60%), linear-gradient(155deg,#1f2937,#0b1220)",
         }}
         aria-hidden="true"
       >
@@ -47,8 +47,6 @@ function DemoPlaceholder() {
       >
         {[
           "Open Miro",
-          "Plug in charger",
-          "Connect Pixel Buds",
           "Join Wi-Fi",
           "Play next track",
           "Volume up",
