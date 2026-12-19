@@ -12,7 +12,7 @@ import * as React from "react";
 const SHARED_CLASS = [
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap",
   "h-8 pl-3.5 pr-3 has-[>svg]:px-2.5",
-  "rounded-[10px] text-base font-medium",
+  "rounded-[10px] text-base",
   "outline-none focus-visible:ring-2 focus-visible:ring-[#FDBA74]",
   "transition-[background-color,background-image,box-shadow,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)]",
   "active:scale-[0.97]",
@@ -20,17 +20,17 @@ const SHARED_CLASS = [
 ].join(" ");
 
 const PRIMARY_CLASS = [
-  "text-white",
-  "bg-[linear-gradient(to_bottom,#F36B28,#EC550B)]",
-  "shadow-[0_0_0_1px_#D6470A,0_1px_2px_rgb(214_71_10/0.25),inset_0_1px_0_rgb(255_255_255/0.22)]",
-  "hover:bg-[linear-gradient(to_bottom,#F97A38,#F2600F)]",
-  "hover:shadow-[0_0_0_1px_#D6470A,0_2px_6px_rgb(214_71_10/0.30),inset_0_1px_0_rgb(255_255_255/0.28)]",
+  "text-white font-semibold",
+  "bg-[linear-gradient(to_bottom,#D04A00,#A83500)]",
+  "shadow-[0_0_0_1px_#8A2A00,0_1px_2px_rgb(138_42_0/0.30),inset_0_1px_0_rgb(255_255_255/0.22)]",
+  "hover:bg-[linear-gradient(to_bottom,#D85A0A,#B04000)]",
+  "hover:shadow-[0_0_0_1px_#A83500,0_2px_6px_rgb(168_53_0/0.35),inset_0_1px_0_rgb(255_255_255/0.28)]",
 ].join(" ");
 
 /* Secondary: identical size, radius and motion; dark surface instead
    of the orange gradient, with a hairline light ring for definition. */
 const SECONDARY_CLASS = [
-  "text-white",
+  "text-white font-medium",
   "bg-[#262626]",
   "shadow-[0_0_0_1px_rgb(255_255_255/0.10),0_1px_2px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.08)]",
   "hover:bg-[#2E2E2E]",

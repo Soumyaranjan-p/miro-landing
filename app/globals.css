@@ -393,10 +393,10 @@ summary::marker {
   -webkit-tap-highlight-color: transparent;
 }
 .btn-primary {
-  background: #196bf9;
+  background: #EC550B;
   box-shadow:
-    inset 0 1px 0 #7fb0fd,
-    inset 0 0 0 1px #1344ed,
+    inset 0 1px 0 #F36B28,
+    inset 0 0 0 1px #D6470A,
     0 0 0 1px rgba(0, 0, 0, .4);
 }
 .btn-secondary {
@@ -413,7 +413,7 @@ summary::marker {
 }
 @media (hover: hover) {
   .btn-primary:hover {
-    background: #3a86ff;
+    background: #F2600F;
   }
   .btn-secondary:hover {
     background: #333333;

@@ -58,7 +58,7 @@ export default function MiroHeroInteractive() {
           style={{
             aspectRatio: `${STAGE_W} / ${STAGE_H}`,
             background:
-              "radial-gradient(800px 500px at 80% 90%, rgba(59,130,246,.35), transparent 60%), linear-gradient(155deg,#1f2937,#0b1220)",
+              "linear-gradient(155deg,#1f2937,#0b1220)",
           }}
           aria-label="Interactive Miro notch demo. Simulated system data."
         >

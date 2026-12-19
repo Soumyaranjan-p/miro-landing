@@ -8,36 +8,41 @@ web
 
 ## Users
 
-Primary: developers deploying their own projects, who need to watch build progress clearly.
+Primary: Windows users looking for a Dynamic Island-style overlay (music, timer, water, tasks, AI usage) who want a quick, account-free install. Secondary: visitors evaluating the demo and privacy claims.
 
 ## Product Purpose
 
-Show a live deployment process animation at `/deploy`: install, build, check, upload, and go live. Success means the visitor understands the deployment sequence at a glance.
+Explain and sell Miro, a Dynamic Island for Windows that lives in a 4px strip at the top center of the screen. Success means a visitor understands what the strip does, trusts the privacy story, and downloads the installer.
 
 ## Positioning
 
-A rare, minimal deployment process visualization, not a generic SaaS dashboard.
+A rare, minimal desktop-overlay product page: dark, low-light, one island, one accent. Not a generic SaaS dashboard.
 
 ## Operating Context
 
-Used on the Miro landing site as a demo of deployment progress. Dark environment, low light.
+Used as the marketing site for Miro. Dark environment, low light, desktop-first; the embedded demo runs simulated state in the browser.
 
 ## Capabilities and Constraints
 
-- Five sequential steps with durations and status.
-- Live timer and status change.
-- No external libraries for animation.
+- Single page with hero, embedded interactive demo, behaviour, install steps, privacy, FAQ, footer.
+- Embedded demo loads as a separate chunk; no external animation libraries beyond the app's own.
+- No account or sign-in anywhere.
 
 ## Brand Commitments
 
-Dark base #0A0A0B, one rare accent gradient teal to violet, generous whitespace, minimal UI.
+- Dark base #171616.
+- One primary accent: orange #EC550B for primary CTAs; blue #196bf9 reserved for secondary/lab surfaces.
+- Newsreader for display and body text.
+- Generous whitespace, minimal UI, motion only where it explains the island's state changes.
 
 ## Evidence on Hand
 
-Existing `/deploy` route with step animation.
+Existing landing page at `/` with embedded interactive notch demo and `/buttons` component lab.
 
 ## Product Principles
 
-- Show process, not chrome.
+- Show the island, not chrome.
 - Keep information dense but calm.
 - Use motion only where it explains progress.
+- Honor prefers-reduced-motion.
+EOF
