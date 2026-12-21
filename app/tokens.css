@@ -1,0 +1,68 @@
+/* Design tokens for the Miro landing page: the one place colour is set.
+   Every value is OKLCH. The ground is warm paper (#F5F0EB), the signal is
+   the owner's pink (#FB92DC), the ink is a deep plum-black that carries
+   text on both, the neutrals are tinted toward the pink, and the field is
+   the night-plum desktop the demo stage stands on (the island itself stays
+   black, so the stage stays dark and the pink is the only bright accent). */
+
+@theme static {
+  /* Paper: the room. Warm paper (#F5F0EB), then two steps up in light. */
+  --color-paper: oklch(95.8% 0.009 68);
+  --color-paper-2: oklch(98.4% 0.007 68);
+  --color-paper-3: oklch(94.3% 0.013 345);
+
+  /* Ink: three steps. Deep plum-black (#2A1F26) 14.0:1 on paper. */
+  --color-ink: oklch(25.5% 0.021 340);
+  --color-ink-2: oklch(47.4% 0.022 348);
+  --color-muted: oklch(52.7% 0.022 348);
+
+  /* Rules: the ink at two strengths, for hairlines and rings. */
+  --color-rule: oklch(25.5% 0.021 340 / 0.12);
+  --color-rule-2: oklch(25.5% 0.021 340 / 0.22);
+
+  /* The signal: pink (#FB92DC) with the dark ink that rides on it (7.7:1). */
+  --color-accent: oklch(79.3% 0.154 339);
+  --color-accent-hover: oklch(83.3% 0.121 338);
+  --color-accent-deep: oklch(69.3% 0.175 339);
+  --color-accent-ink: oklch(25.5% 0.021 340);
+  --color-accent-ring: oklch(50% 0.145 339);
+  --color-focus: oklch(54.9% 0.154 339);
+
+  /* The field: the desktop at night behind the live island, tinted plum so
+     it sits with the pink signal. The black island still reads on it. */
+  --color-field: oklch(29.6% 0.047 330);
+  --color-field-deep: oklch(19.4% 0.022 334);
+
+  /* The lab blue the product names (PRODUCT.md). */
+  --color-lab: oklch(57.1% 0.225 261);
+
+  /* Windows blue: the platform badge beam. Windows 11 Fluent primary
+     (#0078D4), Windows 10 accent (#00A4EF), the pressed deep (#005A9E) and
+     the Fluent light accent (#60CDFF). Hue 231–251, one blue family. */
+  --color-win: oklch(56.8% 0.167 251);
+  --color-win-bright: oklch(68.5% 0.156 240);
+  --color-win-deep: oklch(46.1% 0.132 250);
+  --color-win-glow: oklch(80.4% 0.122 231);
+
+  /* Elevation: light-mode recipes (better-ui), tinted toward the ink. */
+  --shadow-border: 0 0 0 1px oklch(25.5% 0.021 340 / 0.08), 0 1px 2px -1px oklch(25.5% 0.021 340 / 0.08), 0 2px 4px 0 oklch(25.5% 0.021 340 / 0.06);
+  --shadow-border-hover: 0 0 0 1px oklch(25.5% 0.021 340 / 0.12), 0 1px 2px -1px oklch(25.5% 0.021 340 / 0.1), 0 2px 4px 0 oklch(25.5% 0.021 340 / 0.08);
+  --shadow-stage: 0 24px 64px oklch(25.5% 0.021 340 / 0.22), 0 2px 8px oklch(25.5% 0.021 340 / 0.16);
+  --shadow-primary: 0 0 0 1px var(--color-accent-ring), 0 1px 2px oklch(25.5% 0.021 340 / 0.18), inset 0 1px 0 oklch(100% 0 0 / 0.45);
+  --shadow-primary-hover: 0 0 0 1px var(--color-accent-deep), 0 2px 6px oklch(25.5% 0.021 340 / 0.22), inset 0 1px 0 oklch(100% 0 0 / 0.55);
+  --shadow-secondary: 0 0 0 1px oklch(25.5% 0.021 340 / 0.1), 0 1px 2px oklch(25.5% 0.021 340 / 0.08), inset 0 1px 0 oklch(100% 0 0 / 0.6);
+  --shadow-secondary-hover: 0 0 0 1px oklch(25.5% 0.021 340 / 0.14), 0 2px 6px oklch(25.5% 0.021 340 / 0.1), inset 0 1px 0 oklch(100% 0 0 / 0.7);
+}
+
+:root {
+  /* The names the page's markup already consumes. Each is a role above; the
+     island re-declares these names on .notch-root with its own values. */
+  --text-primary: var(--color-ink);
+  --text-secondary: var(--color-ink-2);
+  --text-tertiary: var(--color-muted);
+  --text-on-light: var(--color-ink);
+  --surface-raised: var(--color-paper-2);
+  --hairline: var(--color-rule);
+  --hairline-strong: var(--color-rule-2);
+  --image-outline: oklch(0 0 0 / 0.1);
+}

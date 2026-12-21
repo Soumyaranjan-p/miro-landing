@@ -5,36 +5,33 @@ import * as React from "react";
  *
  * Renders a real <a> when `href` is given, otherwise a <button>.
  * All props and children pass through; `trailingArrow` adds an inline
- * SVG arrow after the children. Style tokens: accentFlame (#EC550B)
- * is defined in the Tailwind theme in app/globals.css (@theme).
+ * SVG arrow after the children. Every colour is a token in app/tokens.css,
+ * so the same class string is also a Tailwind utility (text-accent-ink,
+ * bg-paper-2, shadow-primary).
  */
 
 const SHARED_CLASS = [
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap",
   "h-8 pl-3.5 pr-3 has-[>svg]:px-2.5",
   "rounded-[10px] text-base",
-  "outline-none focus-visible:ring-2 focus-visible:ring-[#FDBA74]",
   "transition-[background-color,background-image,box-shadow,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)]",
   "active:scale-[0.97]",
   "motion-reduce:transition-none motion-reduce:active:scale-100",
 ].join(" ");
 
 const PRIMARY_CLASS = [
-  "text-white font-semibold",
-  "bg-[linear-gradient(to_bottom,#D04A00,#A83500)]",
-  "shadow-[0_0_0_1px_#8A2A00,0_1px_2px_rgb(138_42_0/0.30),inset_0_1px_0_rgb(255_255_255/0.22)]",
-  "hover:bg-[linear-gradient(to_bottom,#D85A0A,#B04000)]",
-  "hover:shadow-[0_0_0_1px_#A83500,0_2px_6px_rgb(168_53_0/0.35),inset_0_1px_0_rgb(255_255_255/0.28)]",
+  "text-accent-ink font-semibold",
+  "bg-[linear-gradient(to_bottom,var(--color-accent),var(--color-accent-deep))]",
+  "shadow-primary hover:shadow-primary-hover",
+  "hover:bg-[linear-gradient(to_bottom,var(--color-accent-hover),var(--color-accent))]",
 ].join(" ");
 
-/* Secondary: identical size, radius and motion; dark surface instead
-   of the orange gradient, with a hairline light ring for definition. */
+/* Secondary: identical size, radius and motion; the raised paper instead
+   of the amber gradient, with a hairline ring for definition. */
 const SECONDARY_CLASS = [
-  "text-white font-medium",
-  "bg-[#262626]",
-  "shadow-[0_0_0_1px_rgb(255_255_255/0.10),0_1px_2px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.08)]",
-  "hover:bg-[#2E2E2E]",
-  "hover:shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_2px_6px_rgb(0_0_0/0.40),inset_0_1px_0_rgb(255_255_255/0.10)]",
+  "text-ink font-medium",
+  "bg-paper-2 hover:bg-paper-3",
+  "shadow-secondary hover:shadow-secondary-hover",
 ].join(" ");
 
 type BaseProps = {

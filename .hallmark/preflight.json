@@ -1,0 +1,23 @@
+{
+  "scanned": "2026-12-20",
+  "findings": {
+    "fonts": "Newsreader (variable, opsz) for display and body via next/font/google (app/layout.tsx); Inter loaded as an unused fallback",
+    "palette": "hex custom properties in app/globals.css :root plus one @theme colour; about 30 colour literals outside them",
+    "motion": "lenis smooth scroll, one [data-reveal] scroll reveal, border-beam on the hero badge; no framer-motion",
+    "spacing": "Tailwind's default utilities, no project tokens; container max-w-[848px]",
+    "framework": "Next.js 16.5.0 (app router, Turbopack, cacheComponents), React 19.3.1, Tailwind 4.3.3, TypeScript",
+    "brand": "PRODUCT.md: base #171616, flame #EC550B for primary CTAs, lab blue #196bf9, Newsreader",
+    "pages": "/ (landing with the live island demo), /buttons (lab); /install, /faq and /how rewrite to /"
+  },
+  "preserve": [
+    "the brand: #171616 base, #EC550B flame, #196BF9 lab, Newsreader",
+    "every link, handler, route, id and data hook",
+    "every word"
+  ],
+  "introduce": [
+    "app/tokens.css and app/base.css (OKLCH brand tokens, the shared scale)",
+    "one button system with every state",
+    "a real type scale and section spacing",
+    "DESIGN.md"
+  ]
+}

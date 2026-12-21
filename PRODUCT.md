@@ -16,11 +16,11 @@ Explain and sell Miro, a Dynamic Island for Windows that lives in a 4px strip at
 
 ## Positioning
 
-A rare, minimal desktop-overlay product page: dark, low-light, one island, one accent. Not a generic SaaS dashboard.
+A rare, minimal desktop-overlay product page: warm paper ground, one island, one pink accent. Not a generic SaaS dashboard.
 
 ## Operating Context
 
-Used as the marketing site for Miro. Dark environment, low light, desktop-first; the embedded demo runs simulated state in the browser.
+Used as the marketing site for Miro. Bright, calm, desktop-first; the embedded demo runs simulated state in the browser.
 
 ## Capabilities and Constraints
 
@@ -30,8 +30,9 @@ Used as the marketing site for Miro. Dark environment, low light, desktop-first;
 
 ## Brand Commitments
 
-- Dark base #171616.
-- One primary accent: orange #EC550B for primary CTAs; blue #196bf9 reserved for secondary/lab surfaces.
+- Light warm paper base #F5F0EB with plum-black text (#2A1F26).
+- One primary accent: pink #FB92DC for primary CTAs, carrying dark ink (#2A1F26) at 7.7:1; the demo stage stays a dark plum field so the black island reads.
+- Blue #196bf9 stays the product's lab blue, not a page accent.
 - Newsreader for display and body text.
 - Generous whitespace, minimal UI, motion only where it explains the island's state changes.
 

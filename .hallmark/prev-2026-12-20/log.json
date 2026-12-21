@@ -1,0 +1,34 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "restyle",
+  "scope": "site",
+  "draw": "ae8588",
+  "shape": "kept: the owner's centred single column (draw dealt Split Studio, refused: one proof object, the live island)",
+  "theme": "brand",
+  "axes": "dark/roman-serif/warm",
+  "posture": "restrained",
+  "hero": "kept (centred head, actions, the live stage)",
+  "nav": "kept (edge-aligned three-part bar)",
+  "footer": "kept (one line)",
+  "imagery": "the live island demo",
+  "photos": [],
+  "entry": "/",
+  "fingerprint": "Centred display|Single column|Hairline rule|Solid (flame gradient)|Product live|Fade-up stagger",
+  "sections": [
+   "Hero (the live island)",
+   "Figure",
+   "Rows (behaviour)",
+   "Rows (install steps)",
+   "Prose (privacy)",
+   "FAQ",
+   "Footer"
+  ],
+  "signature": "the live island on its stage",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "Revamp the entire UI of the Miro landing page with Hallmark",
+  "date": "2026-12-20"
+ }
+]

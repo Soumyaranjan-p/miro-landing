@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import Link from "next/link";
@@ -30,6 +31,51 @@ import {
 } from "./lib/sound";
 
 const RELEASES = "https://github.com/Soumyaranjan-p/Miro2/releases";
+
+/* The Windows badge beam: one clean arc in the Windows blue ramp
+   (deep #005A9E -> #0078D4 -> #00A4EF -> #60CDFF), not the library's
+   speckled ice preset. It writes against the library's own layers: the
+   rotating mask on ::after opens the arc, this gradient gives the arc its
+   tail-to-head colour (deep at the tail, azure at the head, one thin Fluent
+   glint), [data-beam-bloom] is the soft halo, and ::before (the inner wash)
+   is switched off because its light palette ships invalid rgba() stops.
+   {id} is the library's per-instance placeholder. */
+const WINDOWS_BEAM_CSS = `
+[data-beam="{id}"][data-active]::after,
+[data-beam="{id}"][data-fading]::after {
+  background: conic-gradient(
+    from var(--beam-angle-{id}),
+    transparent 28%,
+    color-mix(in oklab, var(--color-win-deep) 45%, transparent) 40%,
+    color-mix(in oklab, var(--color-win-deep) 80%, transparent) 52%,
+    var(--color-win) 62%,
+    var(--color-win-bright) 70.5%,
+    var(--color-win-glow) 72%,
+    var(--color-win-bright) 73.5%,
+    var(--color-win) 78%,
+    color-mix(in oklab, var(--color-win) 55%, transparent) 84%,
+    transparent 92%, transparent 100%
+  );
+}
+[data-beam="{id}"][data-active]::before,
+[data-beam="{id}"][data-fading]::before {
+  background: none;
+  box-shadow: none;
+  opacity: 0;
+}
+[data-beam="{id}"][data-active] [data-beam-bloom],
+[data-beam="{id}"][data-fading] [data-beam-bloom] {
+  background: conic-gradient(
+    from var(--beam-angle-{id}),
+    transparent 30%,
+    color-mix(in oklab, var(--color-win) 35%, transparent) 48%,
+    color-mix(in oklab, var(--color-win-bright) 65%, transparent) 66%,
+    color-mix(in oklab, var(--color-win-glow) 80%, transparent) 72%,
+    color-mix(in oklab, var(--color-win-bright) 60%, transparent) 80%,
+    transparent 93%, transparent 100%
+  );
+}
+`;
 
 /* Slash routes, no hashtag: /install, /faq and /how are real paths
    (rewritten to / in next.config.ts). Clicking one scrolls to its
@@ -249,10 +295,7 @@ export default function Home() {
   return (
     <div id="top" className="flex min-h-screen flex-col">
       {/* Navigation */}
-      <header
-        className="sticky top-0 z-50 backdrop-blur-md"
-        style={{ background: "rgba(23, 22, 22, 0.88)", borderBottom: "1px solid var(--hairline)" }}
-      >
+      <header className="mi-header sticky top-0 z-50 backdrop-blur-md">
         <nav
           className="relative mx-auto flex h-14 w-full max-w-[848px] items-center justify-between px-6"
           aria-label="Main"
@@ -260,17 +303,17 @@ export default function Home() {
           <Link
             href="/"
             onClick={goHome}
-            className="inline-flex shrink-0 items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
+            className="inline-flex shrink-0 items-center gap-2.5 rounded-md"
             aria-label="Miro home"
           >
             <Image src="/pfp.png" alt="" className="mi-footer-img h-8 w-8 rounded-lg" width={32} height={32} />
-            <span className="text-[17px] leading-none font-bold tracking-[-0.01em]" style={{ color: "#FBFAFB" }}>Miro</span>
+            <span className="text-[17px] leading-none font-bold tracking-[-0.01em]">Miro</span>
           </Link>
           <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
-            <a href="/install" onClick={(event) => goSection(event, "install", "/install")} className="rounded text-[14px] font-medium transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2" style={{ color: "#969697" }}>
+            <a href="/install" onClick={(event) => goSection(event, "install", "/install")} className="rounded text-[14px] font-medium text-ink-2 transition-opacity hover:opacity-60">
               Install
             </a>
-            <a href="/faq" onClick={(event) => goSection(event, "faq", "/faq")} className="rounded text-[14px] font-medium transition-opacity hover:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2" style={{ color: "#969697" }}>
+            <a href="/faq" onClick={(event) => goSection(event, "faq", "/faq")} className="rounded text-[14px] font-medium text-ink-2 transition-opacity hover:opacity-60">
               FAQ
             </a>
           </div>
@@ -282,7 +325,7 @@ export default function Home() {
               aria-pressed={soundOn}
               aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
               title={soundOn ? "Sound on" : "Sound off"}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2" style={{ color: "#969697" }}
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-paper-2"
             >
               {soundOn ? (
                 <Volume2 size={16} aria-hidden="true" />
@@ -309,7 +352,28 @@ export default function Home() {
       <main>
       {/* Hero */}
       <section className="mx-auto flex w-full max-w-[848px] flex-col items-center px-6 pt-10 pb-4">
-        <BorderBeam size="sm" theme="dark" className="mb-5">
+        {/* Windows badge beam: one clean Windows-blue comet instead of the
+            preset's cyan speckle. The colour comes from the --color-win-*
+            ramp in tokens.css; pink stays on the primary action only. */}
+        <BorderBeam
+          size="sm"
+          theme="light"
+          colorVariant="ice"
+          staticColors
+          brightness={1}
+          saturation={1}
+          glowSize={0.75}
+          duration={4}
+          css={WINDOWS_BEAM_CSS}
+          style={
+            {
+              "--beam-stroke-opacity": "8",
+              "--beam-inner-opacity": "0",
+              "--beam-bloom-opacity": "2",
+            } as CSSProperties
+          }
+          className="mb-5"
+        >
           <span
             className="inline-flex rounded-full text-[12px] font-semibold tracking-[0.04em]"
             role="note"
@@ -397,7 +461,7 @@ export default function Home() {
               <div className="max-w-[520px]">
                 <p className="text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{step.detail}</p>
                 {step.note ? (
-                  <p             className="mi-surface mt-3 rounded-[14px] bg-[#262626] px-4 py-2.5 text-[13px] leading-relaxed" style={{ color: "#969697" }}>
+                  <p className="mi-surface mt-3 rounded-[14px] bg-paper-2 px-4 py-2.5 text-[13px] leading-relaxed text-ink-2">
                     {step.note}
                   </p>
                 ) : null}
@@ -435,7 +499,7 @@ export default function Home() {
             <details key={question} data-reveal="" data-reveal-delay={Math.min(i * 50, 250)} className="group mi-faq-row" style={{ borderTop: "1px solid var(--hairline)" }} open={i === 0 ? true : undefined}>
               <summary
                 data-sound="toggle"
-                className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
+                className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em]"
                 style={{ color: "var(--text-primary)" }}
               >
                 {question}
@@ -466,7 +530,7 @@ export default function Home() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Created by Jinn on X"
-                className="mi-x rounded-[4px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2"
+                className="mi-x rounded-[4px] font-medium"
               >
                 Jinn
               </a>

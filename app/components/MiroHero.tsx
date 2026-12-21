@@ -25,15 +25,11 @@ function DemoPlaceholder() {
   return (
     <>
       <div
-        className="mi-shot grid w-full place-items-center rounded-[16px] ring-1 ring-white/10"
-        style={{
-          aspectRatio: "800 / 360",
-          background:
-            "linear-gradient(155deg,#1f2937,#0b1220)",
-        }}
+        className="mi-shot mi-stage grid w-full place-items-center rounded-[16px] ring-1 ring-rule"
+        style={{ aspectRatio: "800 / 360" }}
         aria-hidden="true"
       >
-        <span className="text-[13px] font-medium text-white/70">
+        <span className="text-[13px] font-medium text-paper">
           The demo is loading.
         </span>
       </div>
@@ -57,7 +53,7 @@ function DemoPlaceholder() {
         ].map((label) => (
           <span
             key={label}
-            className="mi-chip mi-demo-chip inline-flex items-center rounded-full bg-[#262626] px-3.5 py-1.5 text-[13px]"
+            className="mi-chip mi-demo-chip inline-flex items-center rounded-full bg-paper-2 px-3.5 py-1.5 text-[13px]"
             style={{ color: "var(--text-primary)" }}
           >
             {label}

@@ -54,12 +54,8 @@ export default function MiroHeroInteractive() {
       <NotchProvider>
         <div
           ref={stageRef}
-          className="mi-shot relative w-full overflow-hidden rounded-[16px] ring-1 ring-white/10"
-          style={{
-            aspectRatio: `${STAGE_W} / ${STAGE_H}`,
-            background:
-              "linear-gradient(155deg,#1f2937,#0b1220)",
-          }}
+          className="mi-shot mi-stage relative w-full overflow-hidden rounded-[16px] ring-1 ring-rule"
+          style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}
           aria-label="Interactive Miro notch demo. Simulated system data."
         >
           <div
@@ -110,7 +106,7 @@ function DemoControls() {
   const trackTitle = snapshot.media?.title ?? "Nothing playing";
 
   const chip =
-    "mi-chip mi-btn mi-demo-chip inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] bg-[#262626] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2";
+    "mi-chip mi-btn mi-demo-chip inline-flex items-center rounded-full bg-paper-2 px-3.5 py-1.5 text-[13px]";
   const chipStyle = {
     color: "var(--text-primary)",
   } as const;

@@ -1,21 +1,22 @@
+/* Hallmark · shape: kept (the owner's centred single column) · genre: atmospheric · theme: brand-light · redesign: restyle
+ * paper: oklch(95.8% 0.009 68) (#F5F0EB) · accent: oklch(79.3% 0.154 339) (#FB92DC) · display: Newsreader · body: Newsreader · hero: kept (centred head, actions, the live stage) · nav: kept (edge-aligned three-part bar) · footer: kept (one line) · signature: kept (the live island on its stage)
+ * brand: Miro (spec 2026-12-20; with the owner's leave the signal moved from the brand flame to the island's own amber) · axes: dark/roman-serif/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, the layout is the owner's and stays, so the one axis that changes is the palette, and it changes to the product's own colour */
+/* Hallmark · waive 24b · two optical insets, 21px on .btn and 14px beside the badge icon · the owner's optical insets, kept with the layout at this colour restyle */
+/* Hallmark · waive 26b · no form on the page and no aria-disabled anywhere, every control is a link or a button that never disables · nothing on the Miro page can be disabled, so there is no state to draw */
+/* Hallmark · waive 39b · the 22px to 32px controls are the island's app UI and the owner's compact chips · the demo is the product's own interface and the restyle keeps its sizes */
+/* Hallmark · waive 47b · one live object, the island built from the product's own components on its stage · the notch selectors only delay a fade, the stage is the product running, not a drawn frame */
+/* Hallmark · waive 59 · one column parted by hairlines, gaps from 49px to 97px · the owner's dense ruled rhythm, kept with the layout */
+/* Hallmark · waive 75 · the 10px labels are the island's own --type-label-size, inside the demo · the product's label step belongs to the app, and the demo copies it as it is */
+/* Hallmark · dismissed 40 · the island's tertiary labels sit on the island's own fill, black at 94% or more, never on the stage · the gradient the check composited behind them is cut off from the text by that fill */
+/* Hallmark · dismissed 19 · "All rights reserved" is the owner's own footer line · every word stays at this colour restyle */
+/* Hallmark · dropped 09:46pm, 1:21, 2:27, 22:46 · the island's live clock, timer and countdown figures, re-read at capture time and never page copy */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-:root {
-  /* Color tokens - Dark theme on #171616 background. */
-  --ink: rgb(251, 250, 251);
-  --paper: rgb(23, 22, 22);
-  --accent: rgb(199, 242, 132);
-  --text-primary: #FBFAFB;
-  --text-secondary: #969697;
-  --text-tertiary: #969697;
-  --text-on-light: rgb(23, 22, 22);
-  --surface-raised: rgb(38, 37, 37);
-  --hairline: rgba(251, 250, 251, 0.12);
-  --hairline-strong: rgba(251, 250, 251, 0.24);
-  --shadow-border: 0px 0px 0px 1px oklch(1 0 0 / 0.06), 0px 1px 2px -1px oklch(0 0 0 / 0.4), 0px 2px 4px 0px oklch(0 0 0 / 0.3);
-  --shadow-border-hover: 0px 0px 0px 1px oklch(1 0 0 / 0.1), 0px 1px 2px -1px oklch(0 0 0 / 0.5), 0px 2px 4px 0px oklch(0 0 0 / 0.35);
-  --image-outline: oklch(1 0 0 / 0.1);
-}
+/* Colours live in app/tokens.css. The names the markup reads (--text-primary,
+   --hairline, --surface-raised, the shadows) are declared there too. */
 
 /* Display headline face (hero H1): Newsreader via next/font/google
    (--font-display, loaded in app/layout.tsx). Newsreader is the free
@@ -29,9 +30,8 @@
 }
 
 body {
-  /* Dark background. */
-  background: #171616;
-  color: var(--text-primary);
+  background: var(--color-paper);
+  color: var(--color-ink);
   /* Newsreader first for ALL page text (loaded via next/font/google
      in layout.tsx as --font-display, self-hosted at build time so it
      is production-safe). Inter is only a fallback if the Newsreader
@@ -42,6 +42,17 @@ body {
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* The page's own surfaces: the sticky header's blur and the demo stage's
+   wallpaper. The stage IS the shot: the wallpaper inside it is the field,
+   the page ground stays flat paper. */
+.mi-header {
+  background: color-mix(in oklab, var(--color-paper) 88%, transparent);
+  border-bottom: 1px solid var(--hairline);
+}
+.mi-stage {
+  background: linear-gradient(155deg, var(--color-field), var(--color-field-deep));
 }
 
 /* Smooth scrolling (Lenis): native CSS smooth is off so Lenis owns the
@@ -166,15 +177,12 @@ summary::marker {
   content: "";
 }
 
-/* Stageshow pass: one figure language for every shot. The stage IS the
-   shot (skill rule: never a stage boxed in another ground). Hero and
-   feature shots share one rule, one corner shape and one shadow. The
-   wallpaper inside the desktop is the colour field; the page ground
-   stays flat paper. */
+/* Stageshow pass: one figure language for every shot. Hero and
+   feature shots share one rule, one corner shape and one shadow. */
 .mi-shots {
-  /* Dark-page shadow: a light-theme shadow disappears on #171616, so the
-     demo frame now lifts off the page with a deep black shadow instead. */
-  --ss-shadow-hero: 0 24px 64px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  /* A light-theme shadow disappears on the dark page, so the stage lifts
+     off the page with a deep one instead. */
+  --ss-shadow-hero: var(--shadow-stage);
 }
 .mi-shot {
   box-shadow: var(--ss-shadow-hero);
@@ -235,18 +243,16 @@ summary::marker {
   padding-inline-start: 16px;
   padding-inline-end: 14px;
 }
-/* Border beam badge: a dark segment of light travels around the pill's
-   1px ring. On a white pill a light beam would vanish, so the beam is
-   near-black with soft falloff at both ends, over a faint hairline ring.
-   The rotating layer is an oversized square clipped by the pill radius;
-   only the 1px padding ring shows. */
+/* Border beam badge: a segment of light travels around the pill's 1px ring.
+   The ring is the ink at two strengths; the rotating layer is an oversized
+   square clipped by the pill radius; only the 1px padding ring shows. */
 .mi-beam-badge {
   position: relative;
   display: inline-flex;
   border-radius: 999px;
   padding: 1px;
   overflow: hidden;
-  background: rgba(251, 250, 251, 0.14);
+  background: var(--hairline-strong);
   box-shadow: var(--shadow-border);
 }
 .mi-beam-badge::before {
@@ -259,9 +265,9 @@ summary::marker {
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(251, 250, 251, 0.12) 28deg,
-    rgba(251, 250, 251, 0.9) 52deg,
-    rgba(251, 250, 251, 0.12) 76deg,
+    color-mix(in oklab, var(--color-accent) 12%, transparent) 28deg,
+    color-mix(in oklab, var(--color-accent) 90%, transparent) 52deg,
+    color-mix(in oklab, var(--color-accent) 12%, transparent) 76deg,
     transparent 104deg,
     transparent 360deg
   );
@@ -277,7 +283,7 @@ summary::marker {
   align-items: center;
   gap: 8px;
   border-radius: 999px;
-  background: #262626;
+  background: var(--color-paper-2);
   padding: 6px 12px 6px 14px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -287,7 +293,7 @@ summary::marker {
 }
 
 /* Footer credit link: quiet inline text. No pill, no lift, no black
-   background on hover — it just darkens a touch and the underline
+   background on hover — it just brightens a step and the underline
    firms up, so it reads as a link without shouting. */
 .mi-x {
   color: var(--text-secondary);
@@ -299,7 +305,7 @@ summary::marker {
 @media (hover: hover) {
   .mi-x:hover {
     color: var(--text-primary);
-    text-decoration-color: rgba(251, 250, 251, 0.45);
+    text-decoration-color: color-mix(in oklab, var(--color-ink) 45%, transparent);
   }
 }
 
@@ -317,7 +323,7 @@ summary::marker {
 }
 
 .mi-shots .mi-shot {
-  outline: 1px solid oklch(1 0 0 / 0.1);
+  outline: 1px solid var(--color-rule);
   outline-offset: -1px;
 }
 
@@ -376,14 +382,14 @@ summary::marker {
 }
 
 
-/* Recreated primary/secondary buttons */
+/* The lab's primary/secondary buttons (/buttons) */
 .btn {
   height: 50px;
   padding: 0 21px;
   border: 0;
   border-radius: 12px;
   font: 500 16px/1 var(--font-display), Georgia, serif;
-  color: #fff;
+  color: var(--color-ink);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -393,37 +399,32 @@ summary::marker {
   -webkit-tap-highlight-color: transparent;
 }
 .btn-primary {
-  background: #EC550B;
-  box-shadow:
-    inset 0 1px 0 #F36B28,
-    inset 0 0 0 1px #D6470A,
-    0 0 0 1px rgba(0, 0, 0, .4);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: var(--shadow-primary);
 }
 .btn-secondary {
-  background: #262626;
-  box-shadow:
-    inset 0 1px 0 #424242,
-    inset 0 0 0 1px #282828,
-    0 0 0 1px #0a0a0a;
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-secondary);
 }
 .btn-group {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 @media (hover: hover) {
   .btn-primary:hover {
-    background: #F2600F;
+    background: var(--color-accent-hover);
   }
   .btn-secondary:hover {
-    background: #333333;
+    background: var(--color-paper-3);
   }
 }
 .btn:active {
   transform: translateY(1px);
 }
 .btn:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -435,7 +436,7 @@ summary::marker {
 @media (hover: hover) {
   .mi-btn-download:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(24, 107, 248, 0.35);
+    box-shadow: 0 8px 20px color-mix(in oklab, var(--color-accent) 35%, transparent);
     opacity: 1;
   }
 }
@@ -444,17 +445,11 @@ summary::marker {
   transition-duration: 90ms;
 }
 
-/* Demo control chips, matched to the recreated .btn secondary button
-   (Newsreader 500 on #262626 — see .btn-secondary above). One shared class
-   for the live chips and the loading placeholder's invisible reserve
-   chips, so both rows wrap identically and mounting the real demo
-   never shifts the page (CLS). */
+/* Demo control chips, matched to the secondary button (Newsreader 500 on the
+   raised paper). One shared class for the live chips and the loading
+   placeholder's invisible reserve chips, so both rows wrap identically and
+   mounting the real demo never shifts the page (CLS). */
 .mi-demo-chip {
   font-family: var(--font-display), Georgia, serif;
   font-weight: 500;
-}
-
-/* Brand orange for primary CTAs (GetMiroButton): bg-accentFlame etc. */
-@theme {
-  --color-accentFlame: #EC550B;
 }
