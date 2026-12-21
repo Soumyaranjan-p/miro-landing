@@ -167,13 +167,13 @@ function SectionHead({ index, title, lead }: { index: string; title: string; lea
       {/* Real heading for the outline (fixes h1 → h3 skips at Install
           steps); the visible eyebrow below is decorative text. */}
       <h2 className="sr-only">{title}</h2>
-      <p aria-hidden="true" className="text-[12px] font-medium tracking-[0.08em] uppercase" style={{ color: "var(--text-tertiary)" }}>
-        <span style={{ color: "var(--text-primary)" }}>{index}</span>
+      <p aria-hidden="true" className="text-[12px] font-medium tracking-[0.08em] uppercase text-muted">
+        <span className="text-ink">{index}</span>
         <span aria-hidden="true" className="mx-2">/</span>
         {title}
       </p>
       {lead ? (
-        <p className="mt-4 text-[19px] leading-[1.45]" style={{ color: "var(--text-primary)" }}>
+        <p className="mt-4 text-[19px] leading-[1.45] text-ink">
           {lead}
         </p>
       ) : null}
@@ -231,13 +231,30 @@ function DownloadCounter() {
   }, []);
   return (
     <div ref={ref} className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="text-[48px] font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
+      <div className="text-[48px] font-semibold tracking-tight text-ink">
         {count.toLocaleString()}
       </div>
-      <div className="text-[14px]" style={{ color: "var(--text-secondary)" }}>
+      <div className="text-[14px] text-ink-2">
         people have downloaded Miro
       </div>
     </div>
+  );
+}
+
+function WindowsBadge() {
+  return (
+    <span
+      className="inline-flex rounded-full text-[12px] font-semibold tracking-[0.04em] text-ink"
+      role="note"
+      aria-label="For Windows 10 and Windows 11"
+    >
+      <span className="mi-beam-badge-inner">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+          <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
+        </svg>
+        For Windows 10 &amp; 11
+      </span>
+    </span>
   );
 }
 
@@ -254,6 +271,15 @@ export default function Home() {
     window.dispatchEvent(new Event("miro-sound-preference"));
     if (next) playSound("toggle");
   };
+
+  // BorderBeam renders a generated <style> whose animation duration
+  // diverged between server (4s) and client (library default 1.96s),
+  // failing hydration. Mount it only after hydration; the plain badge
+  // below is pixel-identical minus the beam ring, so nothing shifts.
+  const [beamMounted, setBeamMounted] = useState(false);
+  useEffect(() => {
+    setBeamMounted(true);
+  }, []);
 
   // Lenis smooth scrolling + delegated UI sounds + scroll reveals
   // and parallax, all cleaned up on unmount. No modal/menu/drawer
@@ -355,47 +381,40 @@ export default function Home() {
         {/* Windows badge beam: one clean Windows-blue comet instead of the
             preset's cyan speckle. The colour comes from the --color-win-*
             ramp in tokens.css; pink stays on the primary action only. */}
-        <BorderBeam
-          size="sm"
-          theme="light"
-          colorVariant="ice"
-          staticColors
-          brightness={1}
-          saturation={1}
-          glowSize={0.75}
-          duration={4}
-          css={WINDOWS_BEAM_CSS}
-          style={
-            {
-              "--beam-stroke-opacity": "8",
-              "--beam-inner-opacity": "0",
-              "--beam-bloom-opacity": "2",
-            } as CSSProperties
-          }
-          className="mb-5"
-        >
-          <span
-            className="inline-flex rounded-full text-[12px] font-semibold tracking-[0.04em]"
-            role="note"
-            aria-label="For Windows 10 and Windows 11"
-            style={{ color: "var(--text-primary)" }}
+        {beamMounted ? (
+          <BorderBeam
+            size="sm"
+            theme="light"
+            colorVariant="ice"
+            staticColors
+            brightness={1}
+            saturation={1}
+            glowSize={0.75}
+            duration={4}
+            css={WINDOWS_BEAM_CSS}
+            style={
+              {
+                "--beam-stroke-opacity": "8",
+                "--beam-inner-opacity": "0",
+                "--beam-bloom-opacity": "2",
+              } as CSSProperties
+            }
+            className="mb-5"
           >
-            <span className="mi-beam-badge-inner">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
-                <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
-              </svg>
-              For Windows 10 &amp; 11
-            </span>
-          </span>
-        </BorderBeam>
+            <WindowsBadge />
+          </BorderBeam>
+        ) : (
+          <div className="mb-5">
+            <WindowsBadge />
+          </div>
+        )}
 
         <h1
-          className="mi-display w-full max-w-[800px] text-center text-[clamp(26px,4vw,38px)] leading-[1.12] font-medium text-balance"
-          style={{ color: "var(--text-primary)", letterSpacing: "-0.015em" }}
+          className="mi-display w-full max-w-[800px] text-center text-[clamp(26px,4vw,38px)] leading-[1.12] font-medium text-balance text-ink tracking-[-0.015em]"
         >
           Your music, timer, water, tasks and AI use. <em>One strip.</em>
         </h1>
-        <p className="mt-4 w-full max-w-[800px] text-center text-[16px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+        <p className="mt-4 w-full max-w-[800px] text-center text-[16px] leading-relaxed text-ink-2">
           Miro is a Dynamic Island for Windows. Touch the top edge and it opens — move away, it closes.
         </p>
 
@@ -430,36 +449,36 @@ export default function Home() {
 
       </section>
 
-      <section className="mx-auto w-full max-w-[848px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section className="mx-auto w-full max-w-[848px] px-6 py-6 border-t border-rule">
         <DownloadCounter />
       </section>
 
 
       {/* How it works */}
-      <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6 border-t border-rule">
         <SectionHead index="01" title="How it works" lead="The strip opens on hover and closes on its own. You rarely need to touch it." />
         <dl>
           {BEHAVIOUR.map(([term, detail], index) => (
-            <div key={term} data-reveal="" data-reveal-delay={Math.min(index * 60, 300)} className="grid gap-1 py-5 sm:grid-cols-[180px_1fr] sm:gap-6" style={{ borderTop: "1px solid var(--hairline)" }}>
-              <dt className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>{term}</dt>
-              <dd className="max-w-[560px] text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{detail}</dd>
+            <div key={term} data-reveal="" data-reveal-delay={Math.min(index * 60, 300)} className="grid gap-1 py-5 sm:grid-cols-[180px_1fr] sm:gap-6 border-t border-rule">
+              <dt className="text-[15px] font-semibold text-ink">{term}</dt>
+              <dd className="max-w-[560px] text-[14px] leading-relaxed text-ink-2">{detail}</dd>
             </div>
           ))}
         </dl>
       </section>
 
       {/* Install */}
-      <section id="install" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="install" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6 border-t border-rule">
         <SectionHead index="02" title="Install" lead="Four steps. No account at any of them." />
         <ol>
           {INSTALL_STEPS.map((step, i) => (
-            <li key={step.title} data-reveal="" data-reveal-delay={i * 60} className="grid gap-1 py-5 sm:grid-cols-[56px_180px_1fr] sm:gap-4" style={{ borderTop: "1px solid var(--hairline)" }}>
-              <span className="text-[22px] leading-none font-semibold" style={{ color: "var(--text-tertiary)" }} aria-hidden="true">
+            <li key={step.title} data-reveal="" data-reveal-delay={i * 60} className="grid gap-1 py-5 sm:grid-cols-[56px_180px_1fr] sm:gap-4 border-t border-rule">
+              <span className="text-[22px] leading-none font-semibold text-muted" aria-hidden="true">
                 {i + 1}
               </span>
-              <h3 className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>{step.title}</h3>
+              <h3 className="text-[15px] font-semibold text-ink">{step.title}</h3>
               <div className="max-w-[520px]">
-                <p className="text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{step.detail}</p>
+                <p className="text-[14px] leading-relaxed text-ink-2">{step.detail}</p>
                 {step.note ? (
                   <p className="mi-surface mt-3 rounded-[14px] bg-paper-2 px-4 py-2.5 text-[13px] leading-relaxed text-ink-2">
                     {step.note}
@@ -472,9 +491,9 @@ export default function Home() {
       </section>
 
       {/* Privacy */}
-      <section className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6 border-t border-rule">
         <SectionHead index="03" title="Privacy" lead="Your data stays in files on your PC. Miro has no server for it." />
-        <div className="space-y-4 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+        <div className="space-y-4 text-[15px] leading-relaxed text-ink-2">
           <p data-reveal="">
             There is no account, no cloud copy and no tracking. Your tasks, your water log, your
             focus timer and your Day Sheet log sit in files on your PC.
@@ -492,22 +511,21 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <section id="faq" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6 border-t border-rule">
         <SectionHead index="04" title="FAQ" />
         <div>
           {FAQ.map(([question, answer], i) => (
-            <details key={question} data-reveal="" data-reveal-delay={Math.min(i * 50, 250)} className="group mi-faq-row" style={{ borderTop: "1px solid var(--hairline)" }} open={i === 0 ? true : undefined}>
+            <details key={question} data-reveal="" data-reveal-delay={Math.min(i * 50, 250)} className="group mi-faq-row border-t border-rule" open={i === 0 ? true : undefined}>
               <summary
                 data-sound="toggle"
-                className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em]"
-                style={{ color: "var(--text-primary)" }}
+                className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold tracking-[-0.01em] text-ink"
               >
                 {question}
                 <span aria-hidden="true" className="faq-plus shrink-0 text-[20px] leading-none font-normal transition-transform duration-200 group-open:rotate-45">
                   +
                 </span>
               </summary>
-              <p className="max-w-[620px] pb-6 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <p className="max-w-[620px] pb-6 text-[14px] leading-relaxed text-ink-2">
                 {answer}
               </p>
             </details>
@@ -517,13 +535,13 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto px-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <footer className="mt-auto px-6 border-t border-rule">
         <div className="mx-auto w-full max-w-[800px] py-6">
           <div data-reveal="" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <p className="text-[12px] leading-snug" style={{ color: "var(--text-tertiary)" }}>
+            <p className="text-[12px] leading-snug text-muted">
               © 2026 Miro. All rights reserved.
             </p>
-            <p className="text-[13px] leading-snug" style={{ color: "var(--text-tertiary)" }}>
+            <p className="text-[13px] leading-snug text-muted">
               Created by{" "}
               <a
                 href="https://x.com/saroz_ai"
