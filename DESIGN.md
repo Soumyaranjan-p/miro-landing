@@ -27,7 +27,8 @@ To move the signal, change the five `--color-accent*` lines and `--color-focus`;
 
 ## Controls
 - Primary: a two-stop pink gradient (`--color-accent` to `--color-accent-deep`), the dark plum `--color-accent-ink` label at 5.3:1 or better on the deepest stop and 7.7:1 on the base stop, `--shadow-primary` (a ring, a drop, an inset highlight) · 10px radius · 32px
-- Secondary: the raised `--color-paper-2` with `--shadow-secondary` · same radius and height
+- Hero download action: the same primary recipe at 44px with 12px radius, wider insets and the lifted shadow (`--shadow-primary-lift`), one 1px hover rise, reduced motion drops the rise. Icon and label stay on the same line.
+- Secondary: the raised `--color-paper-2` with `--shadow-secondary` · same radius and height; the hero pair matches the 44px action
 - The demo chips share the secondary recipe. Focus is one recipe for the whole page: a 2px `--color-focus` outline, 2px off, instant (`app/base.css`).
 - Windows badge (`For Windows 10 & 11`, hero): `BorderBeam` with `size="sm"`, `theme="light"`, `staticColors`, `brightness={1}`, `saturation={1}`, `glowSize={0.75}`, `duration={4}`. Its own `css` prop holds one clean comet on the Windows blue ramp in tokens: `--color-win-deep` `#005A9E` → `--color-win` `#0078D4` (Windows 11 Fluent primary) → `--color-win-bright` `#00A4EF` (Windows 10 accent) → `--color-win-glow` `#60CDFF` (Fluent light accent), hue 231–251. `::after` is the 1px stroke ring (opacity 0.96), `[data-beam-bloom]` is the soft halo (opacity 0.32), `::before` is switched off. The text stays `--color-ink` on `--color-paper-2` (15.2:1); the beam carries no text.
 

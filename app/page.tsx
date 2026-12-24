@@ -20,7 +20,7 @@ const INSTALL_STEPS: Array<{ title: string; detail: string; note?: string }> = [
   {
     title: "Download the installer",
     detail:
-      "Click Download for Windows and the installer file saves to your PC. There is no account step. There is no sign in screen to skip.",
+      "Click Download for Windows. The installer saves to your PC. You do not need an account.",
   },
   {
     title: "Run it",
@@ -168,7 +168,7 @@ export default function Home() {
           Your music, timer, water, tasks and AI use. <em>One strip.</em>
         </h1>
         <p className="mt-4 w-full max-w-[800px] text-center text-[16px] leading-relaxed text-ink-2">
-          Miro is a Dynamic Island for Windows. Touch the top edge and it opens — move away, it closes.
+          Miro is a Dynamic Island for Windows. Touch the top edge and it opens. Move away and it closes.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
@@ -176,14 +176,15 @@ export default function Home() {
             href={DOWNLOAD_URL}
             download="miro.exe"
             data-sound="click"
-            className="miro-download"
+            size="lg"
+            className="miro-download mi-download-cta"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0">
               <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
             </svg>
             Download for Windows
           </GetMiroButton>
-          <SectionButton id="how" variant="secondary">
+          <SectionButton id="how" variant="secondary" size="lg">
             See how it works
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
               <path d="M12 4v16m0 0 6-6m6 6-6-6" />
@@ -191,8 +192,13 @@ export default function Home() {
           </SectionButton>
         </div>
 
-        <p className="mt-2 text-[13px] leading-snug text-muted">
-          <span id="dl-count">…</span> downloads
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] leading-none text-muted">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0">
+            <path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" />
+          </svg>
+          <span className="text-ink-2">
+            <span id="dl-count" className="font-medium tabular-nums text-ink">…</span> downloads
+          </span>
         </p>
 
         <div id="demo" className="mt-8 w-full">

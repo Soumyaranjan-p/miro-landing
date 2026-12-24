@@ -12,12 +12,17 @@ import * as React from "react";
 
 const SHARED_CLASS = [
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap",
-  "h-8 pl-3.5 pr-3 has-[>svg]:px-2.5",
-  "rounded-[10px] text-base",
   "transition-[background-color,background-image,box-shadow,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)]",
   "active:scale-[0.97]",
   "motion-reduce:transition-none motion-reduce:active:scale-100",
 ].join(" ");
+
+/* md is the header and inline control; lg is the hero download action, a
+   full 44px target with the optical insets one step wider. */
+const SIZE_CLASS = {
+  md: "h-8 pl-3.5 pr-3 has-[>svg]:px-2.5 rounded-[10px] text-base",
+  lg: "h-11 pl-5 pr-5 has-[>svg]:px-4 rounded-[12px] text-[15px]",
+} as const;
 
 const PRIMARY_CLASS = [
   "text-accent-ink font-semibold",
@@ -39,6 +44,8 @@ type BaseProps = {
   className?: string;
   /** Orange gradient (default) or the dark secondary surface. */
   variant?: "primary" | "secondary";
+  /** Compact control (default) or the 44px hero action. */
+  size?: "md" | "lg";
   /** Render an inline SVG arrow after the children. */
   trailingArrow?: boolean;
   [key: `data-${string}`]: string | boolean | undefined;
@@ -77,9 +84,18 @@ export const GetMiroButton = React.forwardRef<
   HTMLAnchorElement | HTMLButtonElement,
   GetMiroButtonProps
 >(function GetMiroButton(props, ref) {
-  const { children, className, variant = "primary", trailingArrow = false, ...rest } = props;
+  const {
+    children,
+    className,
+    variant = "primary",
+    size = "md",
+    trailingArrow = false,
+    ...rest
+  } = props;
   const variantClass = variant === "secondary" ? SECONDARY_CLASS : PRIMARY_CLASS;
-  const classes = [SHARED_CLASS, variantClass, className].filter(Boolean).join(" ");
+  const classes = [SHARED_CLASS, SIZE_CLASS[size], variantClass, className]
+    .filter(Boolean)
+    .join(" ");
   const arrow = trailingArrow ? <TrailingArrow /> : null;
 
   if ("href" in rest && rest.href) {

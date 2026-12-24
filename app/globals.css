@@ -182,6 +182,36 @@ summary::marker {
   transition-duration: 80ms;
 }
 
+/* Hero download CTA: the primary pink recipe at 44px with the lifted
+   shadow from tokens.css. Transform and opacity only; reduced motion
+   drops the lift. */
+.mi-download-cta {
+  box-shadow: var(--shadow-primary-lift);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease-out,
+    background-image 150ms ease-out;
+}
+@media (hover: hover) {
+  .mi-download-cta:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-primary-lift-hover);
+  }
+}
+.mi-download-cta:active {
+  transform: translateY(0) scale(0.985);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mi-download-cta:hover,
+  .mi-download-cta:active {
+    transform: none;
+  }
+  .mi-download-cta {
+    transition: none;
+  }
+}
+
 /* The Windows badge pill itself (the travelling beam is drawn by the
    BorderBeam library in app/components/HeroBadge.tsx). */
 .mi-beam-badge-inner {

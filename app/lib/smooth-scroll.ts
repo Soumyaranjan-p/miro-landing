@@ -107,31 +107,71 @@ export function initReveal(): () => void {
     return () => undefined;
   }
 
-  // Anything already above or inside the viewport reveals right away:
-  // reloads with restored scroll position and fast anchor jumps can
-  // leave elements above the viewport, and the observer (which only
-  // fires on entry) would never see them again until scrolled back to.
   elements.forEach((element) => {
     const delay = element.dataset.revealDelay;
     if (delay) element.style.setProperty("--reveal-delay", `${delay}ms`);
-    if (element.getBoundingClientRect().top < window.innerHeight) {
-      element.classList.add("is-revealed");
-    }
   });
 
-  const observer = new IntersectionObserver(
+  let observer: IntersectionObserver | null = null;
+  const reveal = (element: HTMLElement) => {
+    if (element.classList.contains("is-revealed")) return;
+    element.classList.add("is-revealed");
+    observer?.unobserve(element);
+  };
+
+  /* Reveal every element that has reached or passed the viewport fold.
+     The observer alone misses elements skipped between two samples: a
+     fast jump (anchor link, End key, restored scroll position) can carry
+     a row past the viewport so it never intersects, and it would stay
+     hidden above the fold until scrolled back to. This sweep runs on load
+     and on each scroll frame, and stops finding work once all elements
+     have revealed. */
+  const sweep = () => {
+    const fold = window.innerHeight;
+    for (const element of elements) {
+      if (element.classList.contains("is-revealed")) continue;
+      if (element.getBoundingClientRect().top < fold) reveal(element);
+    }
+  };
+
+  observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("is-revealed");
-        observer.unobserve(entry.target);
+        if (entry.isIntersecting) reveal(entry.target as HTMLElement);
       }
     },
-    { threshold: 0.15 },
+    { threshold: 0.05 },
   );
   elements.forEach((element) => {
-    if (!element.classList.contains("is-revealed")) observer.observe(element);
+    if (!element.classList.contains("is-revealed")) observer?.observe(element);
   });
+  sweep();
 
-  return () => observer.disconnect();
+  let frame = 0;
+  const onScroll = () => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      sweep();
+    });
+  };
+  // Scroll frames can be throttled while the tab is hidden, so the sweep
+  // also runs when the page becomes visible again or returns from the
+  // back/forward cache.
+  const onVisibility = () => {
+    if (document.visibilityState === "visible") sweep();
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  window.addEventListener("pageshow", onScroll);
+  document.addEventListener("visibilitychange", onVisibility);
+
+  return () => {
+    observer?.disconnect();
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onScroll);
+    window.removeEventListener("pageshow", onScroll);
+    document.removeEventListener("visibilitychange", onVisibility);
+    if (frame) window.cancelAnimationFrame(frame);
+  };
 }

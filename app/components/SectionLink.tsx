@@ -64,16 +64,19 @@ export function SectionLink({
 export function SectionButton({
   id,
   variant,
+  size,
   children,
 }: {
   id: SectionId;
   variant?: "primary" | "secondary";
+  size?: "md" | "lg";
   children: ReactNode;
 }) {
   const path = `/${id}`;
   return (
     <GetMiroButton
       variant={variant}
+      size={size}
       href={path}
       data-sound="click"
       onClick={(event) => goSection(event, id, path)}
