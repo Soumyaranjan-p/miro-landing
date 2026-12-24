@@ -67,7 +67,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Is the demo on this page real?",
-    "No. The strip above runs in your browser on sample data. The buttons under it fake Wi-Fi, music, volume, water, task and AI usage events. Nothing leaves this page. Install Miro and it reads your real music, your real AI tool files and your real timer.",
+    "No. The strip above runs in your browser on sample data. The buttons under it fake Wi-Fi, music, volume, water, task and AI usage events. The demo sends none of that sample data anywhere. The page uses Google Analytics only to count visits. Install Miro and it reads your real music, your real AI tool files and your real timer.",
   ],
 ];
 
@@ -248,8 +248,12 @@ export default function Home() {
         <SectionHead index="03" title="Privacy" lead="Your data stays in files on your PC. Miro has no server for it." />
         <div className="space-y-4 text-[15px] leading-relaxed text-ink-2">
           <p data-reveal="">
-            There is no account, no cloud copy and no tracking. Your tasks, your water log, your
-            focus timer and your Day Sheet log sit in files on your PC.
+            There is no account and no cloud copy. Your tasks, your water log, your focus timer and
+            your Day Sheet log sit in files on your PC. The Miro app has no tracking.
+          </p>
+          <p data-reveal="" data-reveal-delay={40}>
+            This website is separate from the app. It uses Google Analytics to count visits and see
+            which buttons people press. The Miro app does not use Google Analytics.
           </p>
           <p data-reveal="" data-reveal-delay={80}>
             AI usage comes from files that Claude Code, Codex, Devin, OpenCode and Zcode already

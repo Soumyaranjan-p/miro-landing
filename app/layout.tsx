@@ -36,6 +36,13 @@ const description =
 // as og:image and reused as twitter:image.
 const siteBase = SITE_URL;
 
+// Website analytics only. The Miro desktop app does not use this.
+// GA4 loads directly through gtag.js with its measurement ID. The old
+// GTM container (GTM-PGMRX56W) fired the same GA4 tag, so loading both
+// would send two page_view events. A direct gtag.js tag also lets Tag
+// Assistant find the Google tag.
+const GA_MEASUREMENT_ID = "G-R1XWKE539B";
+
 // Structured data, matching only what the page visibly states. Miro is
 // free (confirmed), so offers carries a $0 price; no ratings/reviews
 // exist to claim. URL fields appear only when the domain is configured.
@@ -112,16 +119,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Script id="js-class" strategy="beforeInteractive">
           {`document.documentElement.classList.add('js')`}
         </Script>
-        {/* Google Tag Manager: the dataLayer and gtag stub must exist
-            before gtm.js loads. */}
-        <Script id="gtm-init" strategy="beforeInteractive">
+        {/* Google Analytics 4: the dataLayer and gtag stub must exist
+            before gtag.js loads. The config call queues the page_view, so
+            only one page_view is sent per page load. */}
+        <Script id="ga-init" strategy="beforeInteractive">
           {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`}
+gtag('js', new Date());
+gtag('config', '${GA_MEASUREMENT_ID}');`}
         </Script>
         <Script
-          id="gtm-loader"
-          src="https://www.googletagmanager.com/gtm.js?id=GTM-PGMRX56W"
+          id="ga-loader"
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
           strategy="afterInteractive"
         />
         <script
@@ -130,15 +139,6 @@ gtag('js', new Date());`}
         />
       </head>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        {/* Google Tag Manager (noscript) */}
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-PGMRX56W"
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-          />
-        </noscript>
         {children}
         {/* Download counter: reads the count on load and adds one on each
             download click. All links share the .miro-download class, so
