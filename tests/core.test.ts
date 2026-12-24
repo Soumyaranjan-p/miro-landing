@@ -14,11 +14,6 @@ import {
   formatWaterMl,
 } from "../app/miro/app/format.ts";
 import { tileWindows, type SimWindow } from "../app/miro/desktop/simwindows.ts";
-import {
-  RELEASES_API_URL,
-  fetchReleaseDownloads,
-  totalAssetDownloads,
-} from "../app/lib/download-stats.ts";
 
 test("formatDuration renders minutes or hours:minutes:seconds", () => {
   assert.equal(formatDuration(0), "0:00");
@@ -70,49 +65,6 @@ test("averageOf uses the first seven known values and needs three", () => {
 test("localDayString pads month and day", () => {
   assert.equal(localDayString(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
   assert.equal(localDayString(new Date(2026, 11, 31, 0, 0)), "2026-12-31");
-});
-
-test("totalAssetDownloads sums numeric asset counts safely", () => {
-  const payload = [
-    {
-      assets: [
-        { download_count: 10 },
-        { download_count: 5 },
-        { download_count: -3 },
-        { download_count: "7" },
-        null,
-      ],
-    },
-    { assets: [{ download_count: 2 }] },
-    { assets: "bad" },
-    null,
-  ];
-  assert.equal(totalAssetDownloads(payload), 17);
-  assert.equal(totalAssetDownloads(null), 0);
-  assert.equal(totalAssetDownloads({}), 0);
-  assert.equal(totalAssetDownloads([]), 0);
-});
-
-test("fetchReleaseDownloads returns the sum or throws on HTTP error", async () => {
-  const original = globalThis.fetch;
-  try {
-    let requested = "";
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-      requested = String(input);
-      return new Response(
-        JSON.stringify([{ assets: [{ download_count: 4 }] }]),
-        { status: 200 },
-      );
-    }) as typeof fetch;
-    assert.equal(await fetchReleaseDownloads(), 4);
-    assert.equal(requested, RELEASES_API_URL);
-
-    globalThis.fetch = (async () =>
-      new Response("rate limited", { status: 403 })) as typeof fetch;
-    await assert.rejects(fetchReleaseDownloads(), /403/);
-  } finally {
-    globalThis.fetch = original;
-  }
 });
 
 const win = (overrides: Partial<SimWindow>): SimWindow => ({

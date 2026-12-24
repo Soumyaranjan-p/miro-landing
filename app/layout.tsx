@@ -118,7 +118,31 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col" suppressHydrationWarning>{children}</body>
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        {children}
+        {/* Download counter: reads the count on load and adds one on each
+            download click. All links share the .miro-download class, so
+            every download button on the page counts. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => {
+  const api = "https://abacus.jasoncameron.dev";
+  const key = "soumyaranjan-miro/downloads";
+  const out = document.getElementById("dl-count");
+  const show = (d) => {
+    if (out) out.textContent = ((d && d.value) || 0).toLocaleString();
+  };
+  if (out) fetch(api + "/get/" + key).then((r) => r.json()).then(show).catch(() => {});
+  document.querySelectorAll(".miro-download").forEach((link) => {
+    link.addEventListener("click", () => {
+      fetch(api + "/hit/" + key, { keepalive: true })
+        .then((r) => r.json()).then(show).catch(() => {});
+    });
+  });
+})();`,
+          }}
+        />
+      </body>
     </html>
   );
 }

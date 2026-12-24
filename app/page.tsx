@@ -3,7 +3,6 @@ import MiroHero from "./components/MiroHero";
 import GetMiroButton from "./components/GetMiroButton";
 import HeroBadge from "./components/HeroBadge";
 import SoundToggle from "./components/SoundToggle";
-import DownloadCounter from "./components/DownloadCounter";
 import PageEffects from "./components/PageEffects";
 import { HomeLink, SectionLink, SectionButton } from "./components/SectionLink";
 
@@ -144,7 +143,7 @@ export default function Home() {
               href={DOWNLOAD_URL}
               download="miro.exe"
               data-sound="click"
-              className="shrink-0"
+              className="miro-download shrink-0"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
                 <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
@@ -177,6 +176,7 @@ export default function Home() {
             href={DOWNLOAD_URL}
             download="miro.exe"
             data-sound="click"
+            className="miro-download"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0">
               <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
@@ -191,16 +191,15 @@ export default function Home() {
           </SectionButton>
         </div>
 
+        <p className="mt-2 text-[13px] leading-snug text-muted">
+          <span id="dl-count">…</span> downloads
+        </p>
+
         <div id="demo" className="mt-8 w-full">
           <div className="mi-shots"><MiroHero /></div>
         </div>
 
       </section>
-
-      <section className="mx-auto w-full max-w-[848px] px-6 py-6 border-t border-rule">
-        <DownloadCounter />
-      </section>
-
 
       {/* How it works */}
       <section id="how" className="mx-auto w-full max-w-[848px] scroll-mt-[80px] px-6 py-6 border-t border-rule">
@@ -289,18 +288,28 @@ export default function Home() {
             <p className="text-[12px] leading-snug text-muted">
               © 2026 Miro. All rights reserved.
             </p>
-            <p className="text-[13px] leading-snug text-muted">
-              Created by{" "}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-snug text-muted">
               <a
-                href="https://x.com/saroz_ai"
+                href="https://github.com/Soumyaranjan-p"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Created by Jinn on X"
                 className="mi-x rounded-[4px] font-medium"
               >
-                Jinn
+                GitHub
               </a>
-            </p>
+              <p>
+                Created by{" "}
+                <a
+                  href="https://x.com/saroz_ai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Created by Jinn on X"
+                  className="mi-x rounded-[4px] font-medium"
+                >
+                  Jinn
+                </a>
+              </p>
+            </div>
           </div>
         </div>
       </footer>
