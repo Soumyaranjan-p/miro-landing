@@ -1,102 +1,13 @@
-"use client";
-
-
-
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { Volume2, VolumeX } from "lucide-react";
 import MiroHero from "./components/MiroHero";
 import GetMiroButton from "./components/GetMiroButton";
-import { BorderBeam } from "border-beam";
-import {
-  initParallax,
-  initReveal,
-  initSmoothScroll,
-  scrollToSection,
-  scrollToTop,
-} from "./lib/smooth-scroll";
-import {
-  initSoundEffects,
-  playSound,
-  setSoundEnabled,
-  SOUND_STORAGE_KEY,
-} from "./lib/sound";
+import HeroBadge from "./components/HeroBadge";
+import SoundToggle from "./components/SoundToggle";
+import DownloadCounter from "./components/DownloadCounter";
+import PageEffects from "./components/PageEffects";
+import { HomeLink, SectionLink, SectionButton } from "./components/SectionLink";
 
-const RELEASES = "https://github.com/Soumyaranjan-p/Miro2/releases";
-
-/* The Windows badge beam: one clean arc in the Windows blue ramp
-   (deep #005A9E -> #0078D4 -> #00A4EF -> #60CDFF), not the library's
-   speckled ice preset. It writes against the library's own layers: the
-   rotating mask on ::after opens the arc, this gradient gives the arc its
-   tail-to-head colour (deep at the tail, azure at the head, one thin Fluent
-   glint), [data-beam-bloom] is the soft halo, and ::before (the inner wash)
-   is switched off because its light palette ships invalid rgba() stops.
-   {id} is the library's per-instance placeholder. */
-const WINDOWS_BEAM_CSS = `
-[data-beam="{id}"][data-active]::after,
-[data-beam="{id}"][data-fading]::after {
-  background: conic-gradient(
-    from var(--beam-angle-{id}),
-    transparent 28%,
-    color-mix(in oklab, var(--color-win-deep) 45%, transparent) 40%,
-    color-mix(in oklab, var(--color-win-deep) 80%, transparent) 52%,
-    var(--color-win) 62%,
-    var(--color-win-bright) 70.5%,
-    var(--color-win-glow) 72%,
-    var(--color-win-bright) 73.5%,
-    var(--color-win) 78%,
-    color-mix(in oklab, var(--color-win) 55%, transparent) 84%,
-    transparent 92%, transparent 100%
-  );
-}
-[data-beam="{id}"][data-active]::before,
-[data-beam="{id}"][data-fading]::before {
-  background: none;
-  box-shadow: none;
-  opacity: 0;
-}
-[data-beam="{id}"][data-active] [data-beam-bloom],
-[data-beam="{id}"][data-fading] [data-beam-bloom] {
-  background: conic-gradient(
-    from var(--beam-angle-{id}),
-    transparent 30%,
-    color-mix(in oklab, var(--color-win) 35%, transparent) 48%,
-    color-mix(in oklab, var(--color-win-bright) 65%, transparent) 66%,
-    color-mix(in oklab, var(--color-win-glow) 80%, transparent) 72%,
-    color-mix(in oklab, var(--color-win-bright) 60%, transparent) 80%,
-    transparent 93%, transparent 100%
-  );
-}
-`;
-
-/* Slash routes, no hashtag: /install, /faq and /how are real paths
-   (rewritten to / in next.config.ts). Clicking one scrolls to its
-   section here and pushes the path, so the address bar reads /install. */
-function goSection(event: ReactMouseEvent, id: string, path: string) {
-  event.preventDefault();
-  scrollToSection(id);
-  window.history.pushState(null, "", path);
-}
-
-function goHome(event: ReactMouseEvent) {
-  event.preventDefault();
-  scrollToTop();
-  window.history.pushState(null, "", "/");
-}
-
-const SECTION_ROUTES: Record<string, string> = {
-  "/install": "install",
-  "/faq": "faq",
-  "/how": "how",
-};
+const DOWNLOAD_URL = "/miro.exe";
 
 const BEHAVIOUR: Array<[string, string]> = [
   ["Hover", "Hold the mouse on the strip for 120 milliseconds. The strip grows to a pill. Hold it for another 120 milliseconds and the strip opens."],
@@ -110,7 +21,7 @@ const INSTALL_STEPS: Array<{ title: string; detail: string; note?: string }> = [
   {
     title: "Download the installer",
     detail:
-      "Open the releases page on GitHub and download the installer for Windows. There is no account step. There is no sign in screen to skip.",
+      "Click Download for Windows and the installer file saves to your PC. There is no account step. There is no sign in screen to skip.",
   },
   {
     title: "Run it",
@@ -181,188 +92,57 @@ function SectionHead({ index, title, lead }: { index: string; title: string; lea
   );
 }
 
-/* Sound preference as an external store: off by default (and on the
-   server), synced from localStorage on the client after hydration. */
-function subscribeSoundPreference(callback: () => void): () => void {
-  window.addEventListener("storage", callback);
-  window.addEventListener("miro-sound-preference", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("miro-sound-preference", callback);
-  };
-}
-
-function getSoundSnapshot(): boolean {
-  try {
-    return window.localStorage.getItem(SOUND_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function getSoundServerSnapshot(): boolean {
-  return false;
-}
-
-function DownloadCounter() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0]?.isIntersecting) return;
-        const target = 12847;
-        const start = performance.now();
-        const duration = 1400;
-        const tick = (now: number) => {
-          const progress = Math.min((now - start) / duration, 1);
-          setCount(Math.floor(target * progress));
-          if (progress < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-        observer.disconnect();
-      },
-      { threshold: 0.3 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={ref} className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="text-[48px] font-semibold tracking-tight text-ink">
-        {count.toLocaleString()}
-      </div>
-      <div className="text-[14px] text-ink-2">
-        people have downloaded Miro
-      </div>
-    </div>
-  );
-}
-
-function WindowsBadge() {
-  return (
-    <span
-      className="inline-flex rounded-full text-[12px] font-semibold tracking-[0.04em] text-ink"
-      role="note"
-      aria-label="For Windows 10 and Windows 11"
-    >
-      <span className="mi-beam-badge-inner">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
-          <path d="M3 5h8.4v6.4H3V5zm9.6 0H21v6.4h-8.4V5zM3 12.6h8.4V19H3v-6.4zm9.6 0H21V19h-8.4v-6.4z" />
-        </svg>
-        For Windows 10 &amp; 11
-      </span>
-    </span>
-  );
-}
-
 export default function Home() {
-  const soundOn = useSyncExternalStore(
-    subscribeSoundPreference,
-    getSoundSnapshot,
-    getSoundServerSnapshot,
-  );
-
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundEnabled(next);
-    window.dispatchEvent(new Event("miro-sound-preference"));
-    if (next) playSound("toggle");
-  };
-
-  // BorderBeam renders a generated <style> whose animation duration
-  // diverged between server (4s) and client (library default 1.96s),
-  // failing hydration. Mount it only after hydration; the plain badge
-  // below is pixel-identical minus the beam ring, so nothing shifts.
-  const [beamMounted, setBeamMounted] = useState(false);
-  useEffect(() => {
-    setBeamMounted(true);
-  }, []);
-
-  // Lenis smooth scrolling + delegated UI sounds + scroll reveals
-  // and parallax, all cleaned up on unmount. No modal/menu/drawer
-  // exists on this page yet; when one is added, call
-  // pauseSmoothScroll()/resumeSmoothScroll() around it.
-  useEffect(() => {
-    const cleanupScroll = initSmoothScroll();
-    const cleanupSound = initSoundEffects();
-    const cleanupReveal = initReveal();
-    const cleanupParallax = initParallax();
-    return () => {
-      cleanupScroll();
-      cleanupSound();
-      cleanupReveal();
-      cleanupParallax();
-    };
-  }, []);
-
-  // Landing directly on a slash route (or Back/Forward to one) jumps
-  // to that section; "/" goes to the top. Legacy #section URLs from
-  // before the slash routes are cleaned up to their / equivalent.
-  useEffect(() => {
-    const jump = () => {
-      const hash = window.location.hash;
-      if (hash === "#top") {
-        window.history.replaceState(null, "", "/");
-      } else if (SECTION_ROUTES[`/${hash.slice(1)}`]) {
-        window.history.replaceState(null, "", `/${hash.slice(1)}`);
-      }
-      const id = SECTION_ROUTES[window.location.pathname];
-      if (id) scrollToSection(id, true);
-      else scrollToTop(true);
-    };
-    jump();
-    window.addEventListener("popstate", jump);
-    return () => window.removeEventListener("popstate", jump);
-  }, []);
-
   return (
     <div id="top" className="flex min-h-screen flex-col">
+      <PageEffects />
       {/* Navigation */}
       <header className="mi-header sticky top-0 z-50 backdrop-blur-md">
         <nav
           className="relative mx-auto flex h-14 w-full max-w-[848px] items-center justify-between px-6"
           aria-label="Main"
         >
-          <Link
-            href="/"
-            onClick={goHome}
+          <HomeLink
             className="inline-flex shrink-0 items-center gap-2.5 rounded-md"
-            aria-label="Miro home"
+            ariaLabel="Miro home"
           >
             <Image src="/pfp.png" alt="" className="mi-footer-img h-8 w-8 rounded-lg" width={32} height={32} />
             <span className="text-[17px] leading-none font-bold tracking-[-0.01em]">Miro</span>
-          </Link>
+          </HomeLink>
           <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
-            <a href="/install" onClick={(event) => goSection(event, "install", "/install")} className="rounded text-[14px] font-medium text-ink-2 transition-opacity hover:opacity-60">
+            <SectionLink
+              id="install"
+              className="rounded text-[14px] font-medium text-ink-2 transition-opacity hover:opacity-60"
+            >
               Install
-            </a>
-            <a href="/faq" onClick={(event) => goSection(event, "faq", "/faq")} className="rounded text-[14px] font-medium text-ink-2 transition-opacity hover:opacity-60">
+            </SectionLink>
+            <SectionLink
+              id="faq"
+              className="rounded text-[14px] font-medium text-ink-2 transition-opacity hover:opacity-60"
+            >
               FAQ
-            </a>
+            </SectionLink>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              data-sound="toggle"
-              onClick={toggleSound}
-              aria-pressed={soundOn}
-              aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
-              title={soundOn ? "Sound on" : "Sound off"}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-paper-2"
-            >
-              {soundOn ? (
-                <Volume2 size={16} aria-hidden="true" />
-              ) : (
-                <VolumeX size={16} aria-hidden="true" />
-              )}
-            </button>
+            {/* Compact nav for small screens, where the centred links are hidden */}
+            <div className="hidden items-center gap-3 min-[360px]:flex md:hidden">
+              <SectionLink
+                id="install"
+                className="rounded text-[13px] font-medium text-ink-2 transition-opacity hover:opacity-60"
+              >
+                Install
+              </SectionLink>
+              <SectionLink
+                id="faq"
+                className="rounded text-[13px] font-medium text-ink-2 transition-opacity hover:opacity-60"
+              >
+                FAQ
+              </SectionLink>
+            </div>
+            <SoundToggle />
             <GetMiroButton
-              href={RELEASES}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={DOWNLOAD_URL}
+              download="miro.exe"
               data-sound="click"
               className="shrink-0"
             >
@@ -381,33 +161,7 @@ export default function Home() {
         {/* Windows badge beam: one clean Windows-blue comet instead of the
             preset's cyan speckle. The colour comes from the --color-win-*
             ramp in tokens.css; pink stays on the primary action only. */}
-        {beamMounted ? (
-          <BorderBeam
-            size="sm"
-            theme="light"
-            colorVariant="ice"
-            staticColors
-            brightness={1}
-            saturation={1}
-            glowSize={0.75}
-            duration={4}
-            css={WINDOWS_BEAM_CSS}
-            style={
-              {
-                "--beam-stroke-opacity": "8",
-                "--beam-inner-opacity": "0",
-                "--beam-bloom-opacity": "2",
-              } as CSSProperties
-            }
-            className="mb-5"
-          >
-            <WindowsBadge />
-          </BorderBeam>
-        ) : (
-          <div className="mb-5">
-            <WindowsBadge />
-          </div>
-        )}
+        <HeroBadge />
 
         <h1
           className="mi-display w-full max-w-[800px] text-center text-[clamp(26px,4vw,38px)] leading-[1.12] font-medium text-balance text-ink tracking-[-0.015em]"
@@ -420,9 +174,8 @@ export default function Home() {
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <GetMiroButton
-            href={RELEASES}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={DOWNLOAD_URL}
+            download="miro.exe"
             data-sound="click"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className="shrink-0">
@@ -430,17 +183,12 @@ export default function Home() {
             </svg>
             Download for Windows
           </GetMiroButton>
-          <GetMiroButton
-            variant="secondary"
-            href="/how"
-            data-sound="click"
-            onClick={(event) => goSection(event, "how", "/how")}
-          >
+          <SectionButton id="how" variant="secondary">
             See how it works
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-              <path d="M12 4v16m0 0 6-6m-6 6-6-6" />
+              <path d="M12 4v16m0 0 6-6m6 6-6-6" />
             </svg>
-          </GetMiroButton>
+          </SectionButton>
         </div>
 
         <div id="demo" className="mt-8 w-full">
