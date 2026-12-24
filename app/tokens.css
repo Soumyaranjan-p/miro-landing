@@ -1,6 +1,7 @@
 /* Design tokens for the Miro landing page: the one place colour is set.
    Every value is OKLCH. The ground is warm paper (#F5F0EB), the signal is
-   purple (#B175CE), the ink is a deep plum-black that carries text on it,
+   deep purple (#8B4DB0), the ink is a deep plum-black that carries text on
+   it, the buttons carry white text on the purple,
    the neutrals are tinted toward the plum, and the field is the night-plum
    desktop the demo stage stands on (the island itself stays black, so the
    stage stays dark and the purple is the only bright accent). */
@@ -20,13 +21,14 @@
   --color-rule: oklch(25.5% 0.021 340 / 0.12);
   --color-rule-2: oklch(25.5% 0.021 340 / 0.22);
 
-  /* The signal: purple (#B175CE) with the dark ink that rides on it (6.3:1). */
-  --color-accent: oklch(65.9% 0.142 314);
-  --color-accent-hover: oklch(69.9% 0.121 314);
-  --color-accent-deep: oklch(56.9% 0.156 314);
-  --color-accent-ink: oklch(25.5% 0.021 340);
-  --color-accent-ring: oklch(40.9% 0.131 314);
-  --color-focus: oklch(50% 0.15 314);
+  /* The signal: deep purple (#8B4DB0) with white text that rides on it
+     (5.55:1). Hover #9B5FC0, deep #74398F. */
+  --color-accent: oklch(53.7% 0.159 311);
+  --color-accent-hover: oklch(59.2% 0.154 311);
+  --color-accent-deep: oklch(45.9% 0.144 314);
+  --color-accent-ink: oklch(100% 0 0);
+  --color-accent-ring: oklch(51.2% 0.144 314);
+  --color-focus: oklch(50% 0.156 311);
 
   /* The field: the desktop at night behind the live island, tinted plum so
      it sits with the pink signal. The black island still reads on it. */
@@ -48,12 +50,12 @@
   --shadow-border: 0 0 0 1px oklch(25.5% 0.021 340 / 0.08), 0 1px 2px -1px oklch(25.5% 0.021 340 / 0.08), 0 2px 4px 0 oklch(25.5% 0.021 340 / 0.06);
   --shadow-border-hover: 0 0 0 1px oklch(25.5% 0.021 340 / 0.12), 0 1px 2px -1px oklch(25.5% 0.021 340 / 0.1), 0 2px 4px 0 oklch(25.5% 0.021 340 / 0.08);
   --shadow-stage: 0 24px 64px oklch(25.5% 0.021 340 / 0.22), 0 2px 8px oklch(25.5% 0.021 340 / 0.16);
-  --shadow-primary: 0 0 0 1px var(--color-accent-ring), 0 1px 2px oklch(25.5% 0.021 340 / 0.18), inset 0 1px 0 oklch(100% 0 0 / 0.45);
-  --shadow-primary-hover: 0 0 0 1px var(--color-accent-deep), 0 2px 6px oklch(25.5% 0.021 340 / 0.22), inset 0 1px 0 oklch(100% 0 0 / 0.55);
+  --shadow-primary: 0 0 0 1px var(--color-accent-ring), 0 1px 2px oklch(25.5% 0.021 340 / 0.18), inset 0 1px 0 oklch(100% 0 0 / 0.25);
+  --shadow-primary-hover: 0 0 0 1px var(--color-accent-deep), 0 2px 6px oklch(25.5% 0.021 340 / 0.22), inset 0 1px 0 oklch(100% 0 0 / 0.35);
   /* Hero download CTA: the primary recipe lifted off the paper with a
      purple-tinted ambient shadow under the dark contact edge. */
-  --shadow-primary-lift: 0 0 0 1px var(--color-accent-ring), 0 1px 2px oklch(25.5% 0.021 340 / 0.2), 0 10px 24px -10px oklch(55% 0.15 314 / 0.55), inset 0 1px 0 oklch(100% 0 0 / 0.5);
-  --shadow-primary-lift-hover: 0 0 0 1px var(--color-accent-deep), 0 2px 4px oklch(25.5% 0.021 340 / 0.22), 0 14px 30px -10px oklch(55% 0.15 314 / 0.6), inset 0 1px 0 oklch(100% 0 0 / 0.6);
+  --shadow-primary-lift: 0 0 0 1px var(--color-accent-ring), 0 1px 2px oklch(25.5% 0.021 340 / 0.2), 0 10px 24px -10px oklch(53.7% 0.159 311 / 0.5), inset 0 1px 0 oklch(100% 0 0 / 0.35);
+  --shadow-primary-lift-hover: 0 0 0 1px var(--color-accent-deep), 0 2px 4px oklch(25.5% 0.021 340 / 0.22), 0 14px 30px -10px oklch(53.7% 0.159 311 / 0.55), inset 0 1px 0 oklch(100% 0 0 / 0.45);
   --shadow-secondary: 0 0 0 1px oklch(25.5% 0.021 340 / 0.1), 0 1px 2px oklch(25.5% 0.021 340 / 0.08), inset 0 1px 0 oklch(100% 0 0 / 0.6);
   --shadow-secondary-hover: 0 0 0 1px oklch(25.5% 0.021 340 / 0.14), 0 2px 6px oklch(25.5% 0.021 340 / 0.1), inset 0 1px 0 oklch(100% 0 0 / 0.7);
 }

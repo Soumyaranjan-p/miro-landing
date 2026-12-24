@@ -295,14 +295,6 @@ export default function Home() {
               © 2026 Miro. All rights reserved.
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] leading-snug text-muted">
-              <a
-                href="https://github.com/Soumyaranjan-p"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mi-x rounded-[4px] font-medium"
-              >
-                GitHub
-              </a>
               <p>
                 Created by{" "}
                 <a
