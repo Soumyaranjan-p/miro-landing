@@ -120,7 +120,7 @@ function IslandPageView({
  * doubles as wayfinding and tap-to-jump navigation.
  */
 export function Island() {
-  const { snapshot, clock, page } = useModel();
+  const { snapshot, clock, page, phase } = useModel();
   const media = snapshot.media;
   const pages = snapshot.notch.pagesOrder.filter(
     (id) => id !== "clock" && !snapshot.notch.pagesHidden.includes(id),
@@ -128,12 +128,12 @@ export function Island() {
   const [pageIndex, setPageIndex] = useState(() =>
     Math.max(0, pages.indexOf(page)),
   );
-
-  useEffect(() => {
+  const [syncedPage, setSyncedPage] = useState(page);
+  if (syncedPage !== page) {
+    setSyncedPage(page);
     const index = pages.indexOf(page);
     if (index >= 0) setPageIndex(index);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+  }
 
   const playing = media?.playing ?? false;
   const hour24 = clock.getHours();
@@ -148,7 +148,11 @@ export function Island() {
 
   return (
     <>
-      <div className="island-collapsed" aria-hidden="true">
+      <div
+        className="island-collapsed"
+        aria-hidden="true"
+        inert={phase !== "collapsed" ? true : undefined}
+      >
         <BatteryRing />
         <span className="island-collapsed-center">
           <CollapsedFocusChip />
@@ -157,7 +161,12 @@ export function Island() {
         <Visualizer playing={playing} />
       </div>
 
-      <div className="island-expanded" data-page={activePage}>
+      <div
+        className="island-expanded"
+        data-page={activePage}
+        aria-hidden={phase === "expanded" ? undefined : true}
+        inert={phase === "expanded" ? undefined : true}
+      >
         <header className="island-header island-row" style={{ "--row": 0 } as CSSProperties}>
           <div className="island-header-left">
             <BatteryRing />
@@ -684,6 +693,8 @@ function MediaPage({
                   <i />
                 </span>
               )}
+              {/* Artwork is a tiny runtime data URL; next/image cannot optimize it. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               {media?.artworkUrl && <img src={media.artworkUrl} alt="" />}
               {!media && <MusicIcon />}
             </div>

@@ -37,7 +37,6 @@ export function UpdatePrompt() {
   const { snapshot, phase, isPreview, setPreviewPhase } = useModel();
   const [updater, setUpdater] = useState<UpdaterState>(() => getUpdaterState());
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
-  const [installedTick, setInstalledTick] = useState(0);
   const expandedForRef = useRef<string | null>(null);
   const heldRef = useRef(false);
 
@@ -108,7 +107,6 @@ export function UpdatePrompt() {
      above releases the island when the prompt leaves the screen. */
   useEffect(() => {
     if (status !== "installed") return;
-    setInstalledTick((tick) => tick + 1);
     const timer = window.setTimeout(() => {
       void dismissPendingUpdate();
     }, INSTALLED_SHOW_MS);
@@ -206,7 +204,7 @@ export function UpdatePrompt() {
 
         <span className="update-prompt-actions">
           {installed ? (
-            <span className="update-prompt-done t-label" aria-key={installedTick}>
+            <span className="update-prompt-done t-label">
               Done
             </span>
           ) : showError ? (

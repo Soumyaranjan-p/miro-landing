@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useModel } from "../app/model";
 import { appNameOf, type SimWindow } from "../desktop/simwindows";
@@ -61,6 +61,23 @@ export function LayoutChooser({ embed = false }: { embed?: boolean }) {
   });
   const [status, setStatus] = useState<Status | null>(null);
   const dragFrom = useRef<number | null>(null);
+  const timers = useRef<Set<number>>(new Set());
+
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
+  }, []);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const id of pending) window.clearTimeout(id);
+      pending.clear();
+    };
+  }, []);
 
   // A closed window must not stay selected — derived, not synced by effect.
   const selectedId = windows.some((win) => win.id === selected) ? selected : null;
@@ -73,7 +90,7 @@ export function LayoutChooser({ embed = false }: { embed?: boolean }) {
     } catch {
       // Storage can be unavailable; the highlight still works this session.
     }
-    window.setTimeout(() => {
+    schedule(() => {
       if (windows.length === 0) {
         setStatus({ tone: "error", text: "No windows found to tile." });
         return;
@@ -127,7 +144,7 @@ export function LayoutChooser({ embed = false }: { embed?: boolean }) {
 
   const onRestore = useCallback(() => {
     setStatus({ tone: "busy", text: "Restoring windows…" });
-    window.setTimeout(() => {
+    schedule(() => {
       const count = restoreSimLayout();
       setStatus(
         count === 0
@@ -138,7 +155,7 @@ export function LayoutChooser({ embed = false }: { embed?: boolean }) {
             },
       );
     }, 180);
-  }, [restoreSimLayout]);
+  }, [restoreSimLayout, schedule]);
 
   return (
     <div className={embed ? "lc-root lc-embed" : "lc-root"}>

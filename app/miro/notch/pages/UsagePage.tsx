@@ -26,6 +26,15 @@ export const PROVIDER_NAMES: Record<string, string> = {
  * so two tanks are never compared across a day and a week in silence. The
  * gauge itself lives in AIUsageTab.
  */
+const resetWeekdayFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+});
+const resetLabelFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 export function UsagePage() {
   const [usage, setUsage] = useState<UsageState | null>(null);
 
@@ -115,9 +124,7 @@ function resetShort(iso: string): string {
   if (hours < 24) return `${Math.floor(hours)}h`;
   const days = hours / 24;
   if (days < 7) return `${Math.round(days)}d`;
-  return new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(
-    new Date(target),
-  );
+  return resetWeekdayFormatter.format(new Date(target));
 }
 
 /** "in 51 min" / "in 3h" / "Mon, 3:53 PM"; empty when it never resets. */
@@ -130,10 +137,5 @@ function resetLabel(iso: string): string {
   if (diffMinutes < 10 * 60) {
     return `in ${Math.floor(diffMinutes / 60)}h`;
   }
-  const formatted = new Intl.DateTimeFormat(undefined, {
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(target));
-  return formatted;
+  return resetLabelFormatter.format(new Date(target));
 }

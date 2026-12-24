@@ -26,6 +26,7 @@ export function TodoPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const editRef = useRef<HTMLInputElement>(null);
   const rejected = useRef(false);
+  const rejectTimer = useRef(0);
 
   const done = todo.filter((item) => item.done).length;
   const open = todo.length - done;
@@ -37,7 +38,11 @@ export function TodoPage() {
       inputRef.current?.classList.remove("miro-reject");
       void inputRef.current?.offsetWidth;
       inputRef.current?.classList.add("miro-reject");
-      window.setTimeout(() => inputRef.current?.classList.remove("miro-reject"), 400);
+      window.clearTimeout(rejectTimer.current);
+      rejectTimer.current = window.setTimeout(
+        () => inputRef.current?.classList.remove("miro-reject"),
+        400,
+      );
       return;
     }
     addTodo(clean);
@@ -74,6 +79,7 @@ export function TodoPage() {
 
   useEffect(
     () => () => {
+      window.clearTimeout(rejectTimer.current);
       setTyping(false, "todo-unmount");
     },
     [setTyping],
@@ -98,7 +104,6 @@ export function TodoPage() {
           className="todo-add-button"
           aria-label="Add task"
           onClick={submit}
-          tabIndex={-1}
         >
           <PlusIcon />
         </button>
@@ -161,7 +166,6 @@ export function TodoPage() {
                   type="button"
                   className="todo-delete"
                   aria-label={`Delete: ${item.title}`}
-                  tabIndex={-1}
                   onClick={() => deleteTodo(item.id)}
                 >
                   <CloseIcon width={11} height={11} />

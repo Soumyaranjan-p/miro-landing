@@ -77,12 +77,19 @@ export default function Notch() {
   const expandTarget = phase === "expanded" ? 1 : 0;
   const riseTargetRef = useRef(riseTarget);
   const expandTargetRef = useRef(expandTarget);
-  riseTargetRef.current = riseTarget;
-  expandTargetRef.current = expandTarget;
+  useEffect(() => {
+    riseTargetRef.current = riseTarget;
+    expandTargetRef.current = expandTarget;
+  }, [riseTarget, expandTarget]);
   const lastSettledRef = useRef("");
   const riseValueRef = useRef(0);
   const expandValueRef = useRef(0);
   const [hiddenGone, setHiddenGone] = useState(false);
+  const [hiddenPhase, setHiddenPhase] = useState(phase);
+  if (hiddenPhase !== phase) {
+    setHiddenPhase(phase);
+    if (phase !== "hidden") setHiddenGone(false);
+  }
 
   const reportSettled = useCallback((element: HTMLElement) => {
     const rect = element.getBoundingClientRect();
@@ -285,11 +292,7 @@ export default function Notch() {
   }, [wifi, raiseFlash]);
 
   useEffect(() => {
-    if (phase !== "hidden") {
-      setHiddenGone(false);
-      return;
-    }
-    if (hiddenGone) return;
+    if (phase !== "hidden" || hiddenGone) return;
     const delay = prefersReducedMotion() ? 1 : 120;
     const timer = window.setTimeout(() => setHiddenGone(true), delay);
     return () => window.clearTimeout(timer);

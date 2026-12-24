@@ -15,6 +15,10 @@ const eslintConfig = defineConfig([
     // The original Miro2 desktop app lives in this folder for reference;
     // it is a separate Vite/Tauri project and is never linted or modified.
     "Miro2/**",
+    // Installed agent skills carry their own example code and scripts;
+    // they are documentation, not part of this app.
+    ".agents/**",
+    ".claude/**",
   ]),
 ]);
 

@@ -30,12 +30,7 @@ const REST_DISTANCE = 0.0015;
 const REST_VELOCITY = 0.03;
 const MAX_FRAME = 0.064;
 
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
+export { prefersReducedMotion } from "../../lib/prefers-reduced-motion";
 
 export class Spring {
   private current: number;

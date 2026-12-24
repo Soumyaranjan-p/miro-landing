@@ -19,15 +19,16 @@ export function LyricsPage() {
   // The active line is the last one whose timestamp is at or before the
   // current position. Depending on the primitive `positionMs` (not the `media`
   // object) makes React recompute on every poll tick.
+  const positionMs = media?.positionMs;
   const activeIndex = useMemo(() => {
     const list = lyrics.lines ?? [];
-    if (!media || list.length === 0) return 0;
+    if (positionMs === undefined || list.length === 0) return 0;
     let index = 0;
     list.forEach((line, position) => {
-      if (line.atMs <= media.positionMs) index = position;
+      if (line.atMs <= positionMs) index = position;
     });
     return index;
-  }, [lyrics.lines, media?.positionMs]);
+  }, [lyrics.lines, positionMs]);
 
   if (lyrics.status !== "ready" || lines.length === 0) {
     const none = lyrics.status === "empty";

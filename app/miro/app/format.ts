@@ -82,9 +82,5 @@ export function formatTokens(value: number): string {
 
 export function formatDue(at: number | null): string {
   if (at === null) return "";
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(new Date(at));
+  return clockFormatter.format(new Date(at));
 }

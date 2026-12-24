@@ -38,7 +38,7 @@ Used as the marketing site for Miro. Bright, calm, desktop-first; the embedded d
 
 ## Evidence on Hand
 
-Existing landing page at `/` with embedded interactive notch demo and `/buttons` component lab.
+Existing landing page at `/` with embedded interactive notch demo.
 
 ## Product Principles
 

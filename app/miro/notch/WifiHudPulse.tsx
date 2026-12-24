@@ -9,102 +9,12 @@ import {
 } from "react";
 
 import "./WifiHudPulse.css";
+import { useHudSpring, useReducedMotion } from "./useHudMotion";
 
 export interface WifiHudPulseProps {
   connected: boolean;
   networkName: string;
   hideAfter?: number;
-}
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(
-    typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
-
-interface SpringHandle {
-  value: number;
-  setTarget: (target: number) => void;
-  velocityRef: { current: number };
-}
-
-function useSpring(
-  initial: number,
-  k: number,
-  c: number,
-  reduced: boolean,
-): SpringHandle {
-  const [value, setValue] = useState(initial);
-  const targetRef = useRef(initial);
-  const xRef = useRef(initial);
-  const vRef = useRef(0);
-  const rafRef = useRef(0);
-  const lastRef = useRef(0);
-  const velocityRef = useRef(0);
-
-  const setTarget = useCallback(
-    (target: number) => {
-      targetRef.current = target;
-      if (reduced) {
-        xRef.current = target;
-        vRef.current = 0;
-        velocityRef.current = 0;
-        setValue(target);
-        return;
-      }
-      if (!rafRef.current) {
-        lastRef.current = performance.now();
-        const step = (now: number) => {
-          const frameDt = Math.min(0.05, (now - lastRef.current) / 1000);
-          lastRef.current = now;
-          const subDt = frameDt / 4;
-          let x = xRef.current;
-          let v = vRef.current;
-          const target = targetRef.current;
-          for (let i = 0; i < 4; i++) {
-            const acc = k * (target - x) - c * v;
-            v += acc * subDt;
-            x += v * subDt;
-          }
-          xRef.current = x;
-          vRef.current = v;
-          velocityRef.current = v;
-          setValue(x);
-          const settled =
-            Math.abs(v) < 1e-4 && Math.abs(x - target) < 1e-4;
-          if (settled) {
-            xRef.current = target;
-            vRef.current = 0;
-            velocityRef.current = 0;
-            setValue(target);
-            rafRef.current = 0;
-          } else {
-            rafRef.current = requestAnimationFrame(step);
-          }
-        };
-        rafRef.current = requestAnimationFrame(step);
-      }
-    },
-    [reduced, k, c],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      rafRef.current = 0;
-    };
-  }, []);
-
-  return { value, setTarget, velocityRef };
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -127,7 +37,7 @@ export function WifiHudPulse({
 }: WifiHudPulseProps) {
   const reduced = useReducedMotion();
   const clipId = useId().replace(/:/g, "");
-  const openSpring = useSpring(0, 260, 22, reduced);
+  const openSpring = useHudSpring(0, 260, 22, reduced);
 
   const timerRef = useRef(0);
   const openTargetRef = useRef(0);

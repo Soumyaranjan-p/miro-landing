@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import "../miro/styles/miro-tokens.css";
+import "../miro/styles/notch.css";
 import { NotchProvider, useModel, setDemoInView } from "../miro/app/model";
 import Notch from "../miro/notch/Notch";
 
@@ -56,6 +58,7 @@ export default function MiroHeroInteractive() {
           ref={stageRef}
           className="mi-shot mi-stage relative w-full overflow-hidden rounded-[16px] ring-1 ring-rule"
           style={{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }}
+          role="group"
           aria-label="Interactive Miro notch demo. Simulated system data."
         >
           <div

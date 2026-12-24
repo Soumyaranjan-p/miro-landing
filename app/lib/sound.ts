@@ -31,6 +31,8 @@
  * links+buttons, toggle for summaries and switches) without attributes.
  */
 
+import { prefersReducedMotion } from "./prefers-reduced-motion";
+
 export const MASTER_VOLUME = 0.3;
 const PITCH_VARIATION = 0.05;
 const HOVER_THROTTLE_MS = 80;
@@ -65,10 +67,6 @@ let context: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let lastHoverAt = 0;
 
-export function isSoundEnabled(): boolean {
-  return enabled;
-}
-
 export function setSoundEnabled(on: boolean): void {
   enabled = on;
   try {
@@ -100,10 +98,6 @@ function ensureContext(): AudioContext | null {
   }
   if (context.state === "suspended") void context.resume();
   return context;
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** Play one blip. Hover is throttled, touch-free, and reduced-motion-safe. */

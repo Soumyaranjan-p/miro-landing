@@ -86,15 +86,9 @@ export function subscribeUpdater(
   };
 }
 
-/** No release server to ask from a browser tab; mirrors Miro2's non-Tauri path. */
-export function checkForUpdate(): Promise<void> {
-  return Promise.resolve();
-}
-
 /** Nothing to install without the native shell; resolves immediately. */
 export function downloadAndInstallUpdate(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onProgress?: (event: any) => void,
+  onProgress?: (event: unknown) => void,
 ): Promise<void> {
   void onProgress;
   return Promise.resolve();
@@ -111,8 +105,3 @@ export async function dismissPendingUpdate(): Promise<void> {
     errorIsSignature: false,
   });
 }
-
-/** Auto-check timers need the Tauri plugin; safe no-ops here. */
-export function startAutoUpdater(): void {}
-
-export function stopAutoUpdater(): void {}

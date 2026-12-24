@@ -186,13 +186,18 @@ export function DaySheetCard() {
   const { daySheet, dismissDaySheetCard } = useModel();
   const card = daySheet.card;
   const cardRef = useRef<HTMLDivElement>(null);
+  const dismissRef = useRef<HTMLButtonElement>(null);
+  const dismissTimer = useRef(0);
   const [leaving, setLeaving] = useState(false);
 
   const dismiss = useCallback(() => {
     if (leaving) return;
     setLeaving(true);
-    window.setTimeout(() => dismissDaySheetCard(), 180);
+    window.clearTimeout(dismissTimer.current);
+    dismissTimer.current = window.setTimeout(() => dismissDaySheetCard(), 180);
   }, [dismissDaySheetCard, leaving]);
+
+  useEffect(() => () => window.clearTimeout(dismissTimer.current), []);
 
   useEffect(() => {
     if (!card) return;
@@ -202,6 +207,17 @@ export function DaySheetCard() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [card, dismiss]);
+
+  // Move focus to the dismiss button on open and give it back on close, so
+  // keyboard users can read and close the dialog without hunting for it.
+  useEffect(() => {
+    if (!card) return;
+    const previous = document.activeElement as HTMLElement | null;
+    dismissRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [card]);
 
   // The card sizes the window: it reports its height to Rust (real app)
   // and to the shell's CSS variable (browser preview), then hands both
@@ -245,6 +261,7 @@ export function DaySheetCard() {
           {card.isCurrentDay ? " · so far" : ""}
         </span>
         <button
+          ref={dismissRef}
           type="button"
           className="daysheet-dismiss"
           aria-label="Dismiss Day Sheet"

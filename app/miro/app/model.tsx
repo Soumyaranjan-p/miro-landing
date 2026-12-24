@@ -40,15 +40,26 @@ import {
   type SimWindow,
 } from "../desktop/simwindows";
 import type { NormRect } from "../layout/layouts";
+import { averageOf, localDayString } from "./calc";
 
 /* Simulation ticks (media clock, focus beat, drifts) only run while
    the tab is visible and the demo is on screen. Off-screen or hidden,
    ticks are skipped entirely — no renders, no spring writes. The hero
    wrapper reports visibility via setDemoInView. */
 let demoInView = true;
+const demoInViewListeners = new Set<() => void>();
 
 export function setDemoInView(inView: boolean): void {
+  if (demoInView === inView) return;
   demoInView = inView;
+  for (const listener of demoInViewListeners) listener();
+}
+
+function subscribeDemoInView(listener: () => void): () => void {
+  demoInViewListeners.add(listener);
+  return () => {
+    demoInViewListeners.delete(listener);
+  };
 }
 
 function demoActive(): boolean {
@@ -198,12 +209,6 @@ function lyricsFor(track: SimTrack, positionMs = 0): LyricsState {
 
 /* ── Day Sheet sample history (mirrors the Miro2 browser preview) ─────── */
 
-function averageOf(values: Array<number | null>): number | null {
-  const known = values.filter((value): value is number => value !== null).slice(0, 7);
-  if (known.length < 3) return null;
-  return known.reduce((sum, value) => sum + value, 0) / known.length;
-}
-
 const HISTORY = {
   focusMinutes: [110, 60, 90, 125, 0, 75, 100, 50],
   focusRounds: [4, 2, 4, 5, 0, 3, 4, 2],
@@ -212,13 +217,6 @@ const HISTORY = {
   tokenTotals: [980_000, 640_000, 1_100_000, 1_450_000, 0, 420_000, 860_000, 720_000],
   tracks: [13, 9, 12, 17, 0, 11, 14, 8],
 };
-
-function localDayString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 /* ── context ───────────────────────────────────────────────────────────── */
 
@@ -311,16 +309,43 @@ function useMinuteClock(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     let timer = 0;
+    let wasPaused = false;
+    const clear = () => {
+      if (timer) {
+        window.clearTimeout(timer);
+        timer = 0;
+      }
+    };
     const schedule = () => {
+      clear();
+      if (!demoActive()) {
+        wasPaused = true;
+        return;
+      }
+      if (wasPaused) {
+        wasPaused = false;
+        setNow(new Date());
+      }
       const current = new Date();
       const elapsed = current.getSeconds() * 1000 + current.getMilliseconds();
       timer = window.setTimeout(() => {
+        if (!demoActive()) {
+          wasPaused = true;
+          return;
+        }
         setNow(new Date());
         schedule();
       }, Math.max(250, 60_000 - elapsed));
     };
+    const onVisibility = () => schedule();
     schedule();
-    return () => window.clearTimeout(timer);
+    const unsubscribe = subscribeDemoInView(schedule);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clear();
+      unsubscribe();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
   return now;
 }
@@ -929,7 +954,8 @@ export function NotchProvider({ children }: { children: ReactNode }) {
 
   // A browser tab cannot open local paths; mirror the Miro2 preview stub.
   const openShelfItem = useCallback((path: string, reveal?: boolean) => {
-    console.info(reveal ? "Reveal in Explorer:" : "Open:", path);
+    void path;
+    void reveal;
   }, []);
 
   // The source label is Miro2's Rust-machine key; the browser hold only
@@ -973,16 +999,15 @@ export function NotchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleAirplane = useCallback(() => {
+    const next = !airplaneMode;
     setWifiAnnounce(true);
-    setAirplaneMode((on) => {
-      if (!on) {
-        setWifi({ connected: false, ssid: null });
-      } else {
-        setWifi({ connected: true, ssid: "Miro Home 5G" });
-      }
-      return !on;
-    });
-  }, []);
+    setAirplaneMode(next);
+    setWifi(
+      next
+        ? { connected: false, ssid: null }
+        : { connected: true, ssid: "Miro Home 5G" },
+    );
+  }, [airplaneMode]);
 
   const dismissDaySheetCard = useCallback(() => {
     setDaySheetState((current) => ({ ...current, card: null }));

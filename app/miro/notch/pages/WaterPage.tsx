@@ -102,7 +102,6 @@ export function WaterPage() {
               type="button"
               className="water-icon-button"
               aria-label="Keep the current goal"
-              tabIndex={-1}
               onClick={() => {
                 setEditing(false);
                 setGoalDraft("");

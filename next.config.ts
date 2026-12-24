@@ -10,6 +10,18 @@ const nextConfig: NextConfig = {
       { source: "/how", destination: "/" },
     ];
   },
+  // The installer is a static 6.7 MB file: let repeat downloads reuse the
+  // cached copy for a day instead of revalidating it every time.
+  async headers() {
+    return [
+      {
+        source: "/miro.exe",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400" },
+        ],
+      },
+    ];
+  },
   experimental: {
     agentFeedback: true,
   },

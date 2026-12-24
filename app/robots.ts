@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "./site";
 
 /**
  * Crawl policy. Search-discovery bots are explicitly allowed so the
@@ -7,12 +8,10 @@ import type { MetadataRoute } from "next";
  * Training crawlers are disallowed: GPTBot (OpenAI training),
  * ClaudeBot (Anthropic training) and Google-Extended (Gemini/
  * grounding training) may not train on this content. The wildcard
- * rule allows everything else. The sitemap line appears only when
- * NEXT_PUBLIC_SITE_URL is configured (see app/layout.tsx).
+ * rule allows everything else. The sitemap line always resolves through
+ * SITE_URL (app/site.ts).
  */
 export default function robots(): MetadataRoute.Robots {
-  const siteBase = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
-
   return {
     rules: [
       { userAgent: "*", allow: "/" },
@@ -35,6 +34,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: "/",
       },
     ],
-    ...(siteBase ? { sitemap: `${siteBase}/sitemap.xml` } : {}),
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

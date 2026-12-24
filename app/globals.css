@@ -34,11 +34,12 @@ body {
   color: var(--color-ink);
   /* Newsreader first for ALL page text (loaded via next/font/google
      in layout.tsx as --font-display, self-hosted at build time so it
-     is production-safe). Inter is only a fallback if the Newsreader
-     variable somehow fails to resolve. Optical sizing is on, so the
-     small body/label sizes get Newsreader's text cut and the big
-     headline gets its display cut from the same variable font. */
-  font-family: var(--font-display), var(--font-inter), Georgia, serif;
+     is production-safe). Newsreader is the only web font loaded;
+     Georgia is the local fallback if the variable font fails to
+     resolve. Optical sizing is on, so the small body/label sizes get
+     Newsreader's text cut and the big headline gets its display cut
+     from the same variable font. */
+  font-family: var(--font-display), Georgia, serif;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -106,58 +107,6 @@ html.js [data-reveal].is-revealed {
   }
   [data-parallax] {
     will-change: auto;
-  }
-}
-
-/* Infinite marquee: the track holds two identical halves and drifts
-   left by exactly one half (-50%), looping seamlessly. Pauses on
-   hover; still under reduced motion (no animation, static row). */
-@keyframes mi-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-/* Edge fade so items dissolve into the page ground instead of
-   clipping hard at the viewport edge. */
-.mi-marquee {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 72px,
-    black calc(100% - 72px),
-    transparent
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 72px,
-    black calc(100% - 72px),
-    transparent
-  );
-}
-.mi-marquee-track {
-  animation: mi-marquee 36s linear infinite;
-}
-/* Items recolor on hover via currentColor (icon included); the track
-   pauses while hovering. Hover-only looks stay behind hover:hover so
-   they never latch on touch devices. */
-.mi-marquee-item {
-  transition: color 150ms ease-out;
-}
-@media (hover: hover) {
-  .mi-marquee:hover .mi-marquee-track {
-    animation-play-state: paused;
-  }
-  .mi-marquee-item:hover {
-    color: var(--text-primary);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mi-marquee-track {
-    animation: none;
   }
 }
 
@@ -233,50 +182,8 @@ summary::marker {
   transition-duration: 80ms;
 }
 
-/* Optical inset: the icon side carries 2px less padding than the text side,
-   so equal padding does not push the icon visually outward. */
-.mi-icon-start {
-  padding-inline-start: 14px;
-  padding-inline-end: 16px;
-}
-.mi-icon-end {
-  padding-inline-start: 16px;
-  padding-inline-end: 14px;
-}
-/* Border beam badge: a segment of light travels around the pill's 1px ring.
-   The ring is the ink at two strengths; the rotating layer is an oversized
-   square clipped by the pill radius; only the 1px padding ring shows. */
-.mi-beam-badge {
-  position: relative;
-  display: inline-flex;
-  border-radius: 999px;
-  padding: 1px;
-  overflow: hidden;
-  background: var(--hairline-strong);
-  box-shadow: var(--shadow-border);
-}
-.mi-beam-badge::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 240%;
-  aspect-ratio: 1;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    color-mix(in oklab, var(--color-accent) 12%, transparent) 28deg,
-    color-mix(in oklab, var(--color-accent) 90%, transparent) 52deg,
-    color-mix(in oklab, var(--color-accent) 12%, transparent) 76deg,
-    transparent 104deg,
-    transparent 360deg
-  );
-  animation: mi-beam-rotate 4s linear infinite;
-}
-@keyframes mi-beam-rotate {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
-}
+/* The Windows badge pill itself (the travelling beam is drawn by the
+   BorderBeam library in app/components/HeroBadge.tsx). */
 .mi-beam-badge-inner {
   position: relative;
   display: inline-flex;
@@ -285,11 +192,6 @@ summary::marker {
   border-radius: 999px;
   background: var(--color-paper-2);
   padding: 6px 12px 6px 14px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mi-beam-badge::before {
-    animation: none;
-  }
 }
 
 /* Footer credit link: quiet inline text. No pill, no lift, no black
@@ -358,92 +260,16 @@ summary::marker {
   }
 }
 
-.mi-footer-card {
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-border);
-  transition-property: box-shadow;
-  transition-duration: 150ms;
-  transition-timing-function: ease-out;
-}
-@media (hover: hover) {
-  .mi-footer-card:hover {
-    box-shadow: var(--shadow-border-hover);
-  }
-}
 .mi-footer-img {
   outline: 1px solid var(--image-outline);
   outline-offset: -1px;
 }
 
 .mi-btn,
-.mi-x,
-.mi-footer-card {
+.mi-x {
   -webkit-tap-highlight-color: transparent;
 }
 
-
-/* The lab's primary/secondary buttons (/buttons) */
-.btn {
-  height: 50px;
-  padding: 0 21px;
-  border: 0;
-  border-radius: 12px;
-  font: 500 16px/1 var(--font-display), Georgia, serif;
-  color: var(--color-ink);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background-color 160ms ease-out, transform 120ms ease-out, box-shadow 160ms ease-out;
-  -webkit-tap-highlight-color: transparent;
-}
-.btn-primary {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  box-shadow: var(--shadow-primary);
-}
-.btn-secondary {
-  background: var(--color-paper-2);
-  box-shadow: var(--shadow-secondary);
-}
-.btn-group {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-@media (hover: hover) {
-  .btn-primary:hover {
-    background: var(--color-accent-hover);
-  }
-  .btn-secondary:hover {
-    background: var(--color-paper-3);
-  }
-}
-.btn:active {
-  transform: translateY(1px);
-}
-.btn:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* Better hover for the blue Download for Windows button. */
-.mi-btn-download {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease-out, background-color 180ms ease-out;
-  will-change: transform;
-}
-@media (hover: hover) {
-  .mi-btn-download:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px color-mix(in oklab, var(--color-accent) 35%, transparent);
-    opacity: 1;
-  }
-}
-.mi-btn-download:active {
-  transform: translateY(0) scale(0.98);
-  transition-duration: 90ms;
-}
 
 /* Demo control chips, matched to the secondary button (Newsreader 500 on the
    raised paper). One shared class for the live chips and the loading
