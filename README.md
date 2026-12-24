@@ -30,9 +30,11 @@ robots and sitemap use it.
 
 ## Analytics
 
-The website uses Google Analytics 4 (`G-R1XWKE539B`) through gtag.js, loaded
-in `app/layout.tsx`. The Miro desktop app has no analytics and keeps its data
-on the PC. This applies to the website only.
+The website uses Google Analytics 4 (`G-R1XWKE539B`) through gtag.js and
+Umami (`56a15fc5-bf84-497b-ba9e-4eff463d556e`) through
+https://cloud.umami.is/script.js, both loaded in `app/layout.tsx`. The Miro
+desktop app has no analytics and keeps its data on the PC. This applies to the
+website only.
 
 ## Installer
 

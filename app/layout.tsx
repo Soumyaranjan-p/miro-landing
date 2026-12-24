@@ -160,7 +160,8 @@ gtag('config', '${GA_MEASUREMENT_ID}');`}
   });
 })();`}
         </Script>
-      </body>
+      <script defer src="https://cloud.umami.is/script.js" data-website-id="56a15fc5-bf84-497b-ba9e-4eff463d556e"></script>
+</body>
     </html>
   );
 }
