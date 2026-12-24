@@ -9,8 +9,8 @@ import { HomeLink, SectionLink, SectionButton } from "./components/SectionLink";
 const DOWNLOAD_URL = "/miro.exe";
 
 const BEHAVIOUR: Array<[string, string]> = [
-  ["Hover", "Hold the mouse on the strip for 120 milliseconds. The strip grows to a pill. Hold it for another 120 milliseconds and the strip opens."],
-  ["Move away", "The open strip closes to a pill after 300 milliseconds. It then rests at 4 pixels tall after a further 800 milliseconds by default. You can change that wait in Settings."],
+  ["Hover", "Hold the mouse on the strip. The strip grows to a pill. Hold it a little longer and the strip opens."],
+  ["Move away", "The open strip closes to a pill when you move the mouse away. After a short wait it rests as a thin strip at the top edge. You can change that wait in Settings."],
   ["Typing", "If you type in a box inside Miro, the strip stays open. It does not close in the middle of a sentence."],
   ["Full screen", "Miro hides while a game or a full screen app runs. A normal window that fills the screen does not hide Miro."],
   ["Day Sheet", "Once a day the strip opens with a summary of your day. It shows focus time, water, finished tasks, Claude tokens and songs played. Each number sits next to your average over the previous 7 days."],
@@ -25,18 +25,18 @@ const INSTALL_STEPS: Array<{ title: string; detail: string; note?: string }> = [
   {
     title: "Run it",
     detail:
-      "Run the installer. Miro sits at the top center of your main screen. At rest it is 160 pixels wide and 4 pixels tall. It adds no taskbar button. It adds no tray icon. It does not start with Windows unless you set that choice yourself in Settings.",
+      "Run the installer. Miro sits at the top center of your main screen. At rest it is a thin strip at the top edge. It adds no taskbar button. It adds no tray icon. It does not start with Windows unless you set that choice yourself in Settings.",
     note: "Windows might ask if you trust the installer. Miro is not code signed yet. Choose More info, then Run anyway, if Windows blocks the first run.",
   },
   {
     title: "Hover the top edge",
     detail:
-      "Move the mouse to the 4 pixel strip at the top center. Hold it for 120 milliseconds and the strip grows to a pill. Hold it for another 120 milliseconds and the strip opens. Drag sideways to move between pages. Click an icon at the bottom of the strip to jump to a page. Your music, focus timer, water count and tasks are already there. Nothing asks for an account.",
+      "Move the mouse to the thin strip at the top center. Hold it and the strip grows to a pill. Hold it a little longer and the strip opens. Drag sideways to move between pages. Click an icon at the bottom of the strip to jump to a page. Your music, focus timer, water count and tasks are already there. Nothing asks for an account.",
   },
   {
     title: "Hide it when you want",
     detail:
-      "Press Ctrl+Alt+Shift+N to hide the strip. Press the same keys again to bring it back. Move away and the strip closes to a pill after 300 milliseconds, then rests after a further 800 milliseconds by default. To stop Miro for good, end it in Task Manager.",
+      "Press Ctrl+Alt+Shift+N to hide the strip. Press the same keys again to bring it back. Move away and the strip closes to a pill, then rests as a thin strip after a short wait. To stop Miro for good, end it in Task Manager.",
   },
 ];
 
@@ -59,7 +59,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Will the strip get in the way?",
-    "At rest the strip is 4 pixels tall at the very top edge. It grows only while your mouse is on it. It closes in stages when you move away. It stays open while you type inside it. They never take your keyboard.",
+    "At rest the strip is a thin line at the very top edge. It grows only while your mouse is on it. It closes in stages when you move away. It stays open while you type inside it. They never take your keyboard.",
   ],
   [
     "What is the Day Sheet?",
@@ -187,7 +187,7 @@ export default function Home() {
           <SectionButton id="how" variant="secondary" size="lg">
             See how it works
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-              <path d="M12 4v16m0 0 6-6m6 6-6-6" />
+              <path d="M12 5v14m0 0 6-6m-6 6-6-6" />
             </svg>
           </SectionButton>
         </div>

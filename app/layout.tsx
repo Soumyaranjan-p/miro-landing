@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Newsreader } from "next/font/google";
 import { SITE_URL } from "./site";
 import "./globals.css";
@@ -108,10 +109,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Marks the document as JS-capable before first paint so the
             [data-reveal] hidden state (scoped to html.js in globals.css)
             never applies to no-JS visitors. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: "document.documentElement.classList.add('js')",
-          }}
+        <Script id="js-class" strategy="beforeInteractive">
+          {`document.documentElement.classList.add('js')`}
+        </Script>
+        {/* Google Tag Manager: the dataLayer and gtag stub must exist
+            before gtm.js loads. */}
+        <Script id="gtm-init" strategy="beforeInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+        </Script>
+        <Script
+          id="gtm-loader"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-PGMRX56W"
+          strategy="afterInteractive"
         />
         <script
           type="application/ld+json"
@@ -119,13 +130,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        {/* Google Tag Manager (noscript) */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-PGMRX56W"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
         {children}
         {/* Download counter: reads the count on load and adds one on each
             download click. All links share the .miro-download class, so
             every download button on the page counts. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(() => {
+        <Script id="download-counter" strategy="afterInteractive">
+          {`(() => {
   const api = "https://abacus.jasoncameron.dev";
   const key = "soumyaranjan-miro/downloads";
   const out = document.getElementById("dl-count");
@@ -139,9 +158,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         .then((r) => r.json()).then(show).catch(() => {});
     });
   });
-})();`,
-          }}
-        />
+})();`}
+        </Script>
       </body>
     </html>
   );
